@@ -1,0 +1,263 @@
+import { nodeDuration } from '../engine/duration';
+import { motionTime } from '../engine/motion';
+import type { ElecTimes, FlowNode, MotionParams } from '../model/types';
+import { KIND_LABEL, TIMED_KINDS } from '../model/types';
+import { useStore } from '../store/projectStore';
+import { fmtTime, useCalc } from '../store/useCalc';
+import { NumField, TextField, TimeField } from './fields';
+
+const ELEC_LABELS: [keyof ElecTimes, string, string][] = [
+  ['comm', '通信遅延', '動作前'],
+  ['scan', 'PLCスキャン', '動作前'],
+  ['valve', 'バルブ/ドライバ応答', '動作前'],
+  ['other', 'その他', '動作前'],
+  ['sensor', 'センサ応答', '動作後'],
+];
+
+export function PropertyPanel() {
+  const selectedId = useStore((s) => s.selectedId);
+  const node = useStore((s) => s.project.nodes.find((n) => n.id === s.selectedId));
+  if (!selectedId || !node) return <ProjectSettingsPanel />;
+  return <NodeProps node={node} />;
+}
+
+function NodeProps({ node }: { node: FlowNode }) {
+  const project = useStore((s) => s.project);
+  const { updateNode, updateTiming, addActuator, removeNodes } = useStore.getState();
+  const calc = useCalc();
+  const unit = project.settings.displayUnit;
+  const d = nodeDuration(node, project.settings);
+  const occurrences = calc.items.filter((i) => i.origId === node.id);
+  const t = node.timing;
+  const timed = TIMED_KINDS.includes(node.kind);
+
+  const setCalc = (patch: Partial<MotionParams>) => updateTiming(node.id, { calc: { ...t.calc, ...patch } });
+  const setElec = (patch: Partial<ElecTimes>) => updateTiming(node.id, { elec: { ...t.elec, ...patch } });
+
+  return (
+    <div className="props">
+      <h3>{KIND_LABEL[node.kind]} のプロパティ</h3>
+      <label className="row">
+        <span>名前</span>
+        <TextField value={node.label} onChange={(v) => updateNode(node.id, { label: v })} />
+      </label>
+
+      {node.kind === 'action' && (
+        <label className="row">
+          <span>アクチュエータ</span>
+          <select
+            value={node.actuatorId ?? ''}
+            onChange={(e) => {
+              if (e.target.value === '__new') {
+                // 名前は左のアクチュエータ一覧で変更できる
+                updateNode(node.id, { actuatorId: addActuator() });
+              } else updateNode(node.id, { actuatorId: e.target.value || undefined });
+            }}
+          >
+            <option value="">（未設定）</option>
+            {project.actuators.map((a) => (
+              <option key={a.id} value={a.id}>{a.name}</option>
+            ))}
+            <option value="__new">＋ 新しく追加…</option>
+          </select>
+        </label>
+      )}
+
+      {node.kind === 'decision' && <DecisionProps node={node} />}
+
+      {node.kind === 'loopStart' && (
+        <label className="row">
+          <span>繰り返し回数</span>
+          <NumField value={node.loopCount ?? 1} min={1} step={1} unit="回" onChange={(v) => updateNode(node.id, { loopCount: Math.max(1, Math.round(v)) })} />
+        </label>
+      )}
+
+      {node.kind === 'loopEnd' && (
+        <label className="row">
+          <span>対応するループ開始</span>
+          <select value={node.loopStartId ?? ''} onChange={(e) => updateNode(node.id, { loopStartId: e.target.value || undefined })}>
+            <option value="">（未設定）</option>
+            {project.nodes.filter((n) => n.kind === 'loopStart').map((n) => (
+              <option key={n.id} value={n.id}>{n.label}</option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {node.kind === 'marker' && (
+        <label className="row">
+          <span>種類</span>
+          <select value={node.marker ?? 'in'} onChange={(e) => updateNode(node.id, { marker: e.target.value as 'in' | 'out' })}>
+            <option value="in">投入（LTの起点）</option>
+            <option value="out">排出（LTの終点）</option>
+          </select>
+        </label>
+      )}
+
+      {timed && (
+        <fieldset>
+          <legend>時間</legend>
+          {node.kind === 'action' && (
+            <div className="seg">
+              <button className={t.mode === 'fixed' ? 'on' : ''} onClick={() => updateTiming(node.id, { mode: 'fixed' })}>固定値</button>
+              <button className={t.mode === 'calc' ? 'on' : ''} onClick={() => updateTiming(node.id, { mode: 'calc' })}>ストロークから計算</button>
+            </div>
+          )}
+          {(t.mode === 'fixed' || node.kind !== 'action') && (
+            <label className="row">
+              <span>{node.kind === 'decision' ? '判定時間' : node.kind === 'wait' ? '確認時間' : '動作時間'}</span>
+              <TimeField value={t.fixed} onChange={(v) => updateTiming(node.id, { fixed: v })} />
+            </label>
+          )}
+          {t.mode === 'calc' && node.kind === 'action' && <MotionFields p={t.calc} set={setCalc} unit={unit} />}
+        </fieldset>
+      )}
+
+      {timed && (
+        <fieldset>
+          <legend>エレキ時間</legend>
+          <div className="seg">
+            <button className={t.elecMode === 'default' ? 'on' : ''} onClick={() => updateTiming(node.id, { elecMode: 'default' })}>共通設定</button>
+            <button
+              className={t.elecMode === 'custom' ? 'on' : ''}
+              onClick={() => updateTiming(node.id, { elecMode: 'custom', elec: t.elecMode === 'default' ? { ...project.settings.elecDefaults } : t.elec })}
+            >
+              個別
+            </button>
+            <button className={t.elecMode === 'none' ? 'on' : ''} onClick={() => updateTiming(node.id, { elecMode: 'none' })}>なし</button>
+          </div>
+          {t.elecMode === 'custom' &&
+            ELEC_LABELS.map(([k, label, when]) => (
+              <label className="row" key={k}>
+                <span>{label}<small>（{when}）</small></span>
+                <TimeField value={t.elec[k]} onChange={(v) => setElec({ [k]: v })} />
+              </label>
+            ))}
+          {t.elecMode === 'default' && <p className="hint">プロジェクト設定の値を使います（何も選んでいない状態で右パネルに表示）</p>}
+        </fieldset>
+      )}
+
+      {timed && (
+        <div className="summary">
+          <div>動作前エレキ <b>{fmtTime(d.pre, unit)}</b></div>
+          <div>本体 <b>{fmtTime(d.body, unit)}</b></div>
+          <div>動作後エレキ <b>{fmtTime(d.post, unit)}</b></div>
+          <div className="total">合計 <b>{fmtTime(d.total, unit)}</b></div>
+          {d.error && <div className="err">{d.error}</div>}
+        </div>
+      )}
+
+      {occurrences.length > 0 && timed && (
+        <div className="summary">
+          {occurrences.slice(0, 5).map((o) => (
+            <div key={o.key}>
+              {o.iter.length ? `${o.iter.join('-')}回目 ` : ''}開始 {fmtTime(o.start, unit)} / 余裕 {fmtTime(o.float, unit)}
+              {o.critical && <span className="crit-tag">CP</span>}
+            </div>
+          ))}
+          {occurrences.length > 5 && <div>…ほか {occurrences.length - 5} 回</div>}
+        </div>
+      )}
+      {occurrences.length === 0 && node.kind !== 'start' && <p className="hint warn">このノードは計算に含まれていません（未接続、または選ばれていない分岐の先）。</p>}
+
+      <label className="row col">
+        <span>メモ</span>
+        <TextField value={node.note ?? ''} onChange={(v) => updateNode(node.id, { note: v })} placeholder="型式や根拠など" />
+      </label>
+
+      <button className="danger" onClick={() => removeNodes([node.id])}>このノードを削除</button>
+    </div>
+  );
+}
+
+function MotionFields({ p, set, unit }: { p: MotionParams; set: (x: Partial<MotionParams>) => void; unit: 's' | 'ms' }) {
+  const r = motionTime(p);
+  return (
+    <>
+      <label className="row"><span>ストローク</span><NumField value={p.stroke} unit="mm" onChange={(v) => set({ stroke: v })} /></label>
+      <label className="row"><span>最高速度</span><NumField value={p.vmax} unit="mm/s" onChange={(v) => set({ vmax: v })} /></label>
+      <label className="row"><span>加速度</span><NumField value={p.accel} unit="mm/s²" onChange={(v) => set({ accel: v })} title="0 にすると瞬時加速" /></label>
+      <label className="row"><span>減速度</span><NumField value={p.decel} unit="mm/s²" onChange={(v) => set({ decel: v })} title="0 にすると瞬時減速" /></label>
+      <label className="row"><span>整定時間</span><TimeField value={p.settle} onChange={(v) => set({ settle: v })} /></label>
+      <p className="hint">
+        {r.profile === 'invalid'
+          ? '最高速度を入力してください'
+          : `${r.profile === 'trapezoid' ? '台形' : r.profile === 'triangle' ? '三角（最高速度に届かない）' : '等速'}  / 到達速度 ${r.peakVelocity.toFixed(0)} mm/s / ${fmtTime(r.time, unit)}`}
+      </p>
+    </>
+  );
+}
+
+function DecisionProps({ node }: { node: FlowNode }) {
+  const { updateNode } = useStore.getState();
+  const branches = node.branches ?? ['OK', 'NG'];
+  const sel = node.selectedBranch ?? branches[0];
+  return (
+    <fieldset>
+      <legend>出口（計算に使う経路を選ぶ）</legend>
+      {branches.map((b, i) => (
+        <div className="row" key={i}>
+          <input type="radio" checked={b === sel} onChange={() => updateNode(node.id, { selectedBranch: b })} />
+          <TextField
+            value={b}
+            onChange={(v) => {
+              if (!v || branches.includes(v)) return;
+              const nb = [...branches];
+              nb[i] = v;
+              const st = useStore.getState();
+              // つながっている矢印の出口名も変える
+              st.setProject({
+                ...st.project,
+                nodes: st.project.nodes.map((n) => (n.id === node.id ? { ...n, branches: nb, selectedBranch: sel === b ? v : sel } : n)),
+                edges: st.project.edges.map((e) => (e.source === node.id && e.sourceHandle === b ? { ...e, sourceHandle: v } : e)),
+              });
+              st.select(node.id);
+            }}
+          />
+          {branches.length > 2 && (
+            <button className="mini danger" onClick={() => updateNode(node.id, { branches: branches.filter((_, j) => j !== i), selectedBranch: b === sel ? branches[0] : sel })}>×</button>
+          )}
+        </div>
+      ))}
+      <button className="mini" onClick={() => updateNode(node.id, { branches: [...branches, `分岐${branches.length + 1}`] })}>＋出口を追加</button>
+    </fieldset>
+  );
+}
+
+function ProjectSettingsPanel() {
+  const project = useStore((s) => s.project);
+  const { updateSettings, rename } = useStore.getState();
+  const s = project.settings;
+  return (
+    <div className="props">
+      <h3>プロジェクト設定</h3>
+      <p className="hint">ノードを選ぶとそのノードのプロパティが表示されます。</p>
+      <label className="row"><span>名前</span><TextField value={project.name} onChange={rename} /></label>
+      <label className="row">
+        <span>時間の表示単位</span>
+        <select value={s.displayUnit} onChange={(e) => updateSettings({ displayUnit: e.target.value as 's' | 'ms' })}>
+          <option value="s">秒 (s)</option>
+          <option value="ms">ミリ秒 (ms)</option>
+        </select>
+      </label>
+      <fieldset>
+        <legend>リードタイム</legend>
+        <label className="row">
+          <span>滞在サイクル数</span>
+          <NumField value={s.stayCycles} min={1} step={1} unit="サイクル" onChange={(v) => updateSettings({ stayCycles: Math.max(1, Math.round(v)) })} />
+        </label>
+        <p className="hint">ワークが投入から排出まで何サイクル機内にいるか。1なら同じサイクル内で投入→排出。LT＝(排出−投入)＋(滞在数−1)×CT</p>
+      </fieldset>
+      <fieldset>
+        <legend>エレキ時間の共通設定</legend>
+        {ELEC_LABELS.map(([k, label, when]) => (
+          <label className="row" key={k}>
+            <span>{label}<small>（{when}）</small></span>
+            <TimeField value={s.elecDefaults[k]} onChange={(v) => updateSettings({ elecDefaults: { ...s.elecDefaults, [k]: v } })} />
+          </label>
+        ))}
+        <p className="hint">「共通設定」を選んだ動作すべてに足されます。</p>
+      </fieldset>
+    </div>
+  );
+}

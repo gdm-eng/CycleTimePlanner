@@ -1,0 +1,157 @@
+// すべての時間は秒、距離は mm、速度は mm/s、加速度は mm/s² で保持する
+
+export type NodeKind =
+  | 'start'
+  | 'end'
+  | 'action'
+  | 'process'
+  | 'decision'
+  | 'wait'
+  | 'loopStart'
+  | 'loopEnd'
+  | 'marker';
+
+export type ActuatorKind = 'cylinder' | 'servo' | 'motor' | 'vacuum' | 'other';
+
+export interface Actuator {
+  id: string;
+  name: string;
+  kind: ActuatorKind;
+  color?: string;
+}
+
+/** エレキ時間（信号の遅れ）の内訳 */
+export interface ElecTimes {
+  comm: number; // 通信遅延
+  scan: number; // PLCスキャン
+  valve: number; // バルブ／ドライバ応答
+  sensor: number; // センサ応答（動作後）
+  other: number; // その他
+}
+
+export type ElecMode = 'default' | 'custom' | 'none';
+
+export interface MotionParams {
+  stroke: number; // mm
+  vmax: number; // mm/s
+  accel: number; // mm/s²
+  decel: number; // mm/s²
+  settle: number; // 整定時間 s
+}
+
+export interface Timing {
+  mode: 'fixed' | 'calc';
+  fixed: number; // s
+  calc: MotionParams;
+  elecMode: ElecMode;
+  elec: ElecTimes;
+}
+
+export interface FlowNode {
+  id: string;
+  kind: NodeKind;
+  position: { x: number; y: number };
+  label: string;
+  actuatorId?: string;
+  timing: Timing;
+  /** decision: 出口の名前と、計算に使う出口 */
+  branches?: string[];
+  selectedBranch?: string;
+  /** loopStart: 繰り返し回数 */
+  loopCount?: number;
+  /** loopEnd: 対応する loopStart の id */
+  loopStartId?: string;
+  /** marker: 投入 / 排出 */
+  marker?: 'in' | 'out';
+  note?: string;
+}
+
+export type EdgeKind = 'flow' | 'signal';
+
+export interface FlowEdge {
+  id: string;
+  source: string;
+  target: string;
+  sourceHandle?: string | null;
+  targetHandle?: string | null;
+  kind: EdgeKind;
+}
+
+export interface ProjectSettings {
+  elecDefaults: ElecTimes;
+  /** ワークが機内に何サイクル分とどまるか（LT計算用） */
+  stayCycles: number;
+  displayUnit: 's' | 'ms';
+}
+
+export interface Project {
+  version: 1;
+  name: string;
+  actuators: Actuator[];
+  nodes: FlowNode[];
+  edges: FlowEdge[];
+  settings: ProjectSettings;
+}
+
+export const KIND_LABEL: Record<NodeKind, string> = {
+  start: 'START',
+  end: 'END',
+  action: '動作',
+  process: '工程',
+  decision: '条件分岐',
+  wait: 'インターロック待ち',
+  loopStart: 'ループ開始',
+  loopEnd: 'ループ終了',
+  marker: '投入/排出',
+};
+
+export const ACTUATOR_KIND_LABEL: Record<ActuatorKind, string> = {
+  cylinder: 'シリンダ',
+  servo: 'サーボ',
+  motor: 'モータ',
+  vacuum: '吸着',
+  other: 'その他',
+};
+
+/** 時間を持ちうるノード種別（タイムチャートに表示される） */
+export const TIMED_KINDS: NodeKind[] = ['action', 'process', 'decision', 'wait'];
+
+export const zeroElec = (): ElecTimes => ({ comm: 0, scan: 0, valve: 0, sensor: 0, other: 0 });
+
+export const defaultTiming = (kind: NodeKind): Timing => ({
+  mode: 'fixed',
+  fixed: kind === 'action' ? 0.5 : kind === 'process' ? 1 : 0,
+  calc: { stroke: 100, vmax: 500, accel: 5000, decel: 5000, settle: 0 },
+  elecMode: kind === 'action' ? 'default' : 'none',
+  elec: zeroElec(),
+});
+
+export const defaultSettings = (): ProjectSettings => ({
+  elecDefaults: { comm: 0.005, scan: 0.01, valve: 0.02, sensor: 0.01, other: 0 },
+  stayCycles: 1,
+  displayUnit: 's',
+});
+
+export const emptyProject = (): Project => ({
+  version: 1,
+  name: '新規プロジェクト',
+  actuators: [],
+  nodes: [
+    {
+      id: 'start',
+      kind: 'start',
+      position: { x: 200, y: 0 },
+      label: 'START',
+      timing: defaultTiming('start'),
+    },
+    {
+      id: 'end',
+      kind: 'end',
+      position: { x: 200, y: 300 },
+      label: 'END',
+      timing: defaultTiming('end'),
+    },
+  ],
+  edges: [],
+  settings: defaultSettings(),
+});

@@ -1,0 +1,87 @@
+import * as XLSX from 'xlsx';
+import type { CalcResult } from '../engine/calculate';
+import { nodeDuration } from '../engine/duration';
+import { motionTime } from '../engine/motion';
+import type { Project } from '../model/types';
+import { KIND_LABEL, TIMED_KINDS } from '../model/types';
+import { downloadBlob, safeName } from './download';
+
+const r4 = (x: number) => Math.round(x * 10000) / 10000;
+
+function timetableRows(p: Project, c: CalcResult) {
+  const acts = new Map(p.actuators.map((a) => [a.id, a.name]));
+  return c.items
+    .filter((i) => TIMED_KINDS.includes(i.kind) || i.kind === 'marker')
+    .sort((a, b) => a.start - b.start || a.end - b.end)
+    .map((i, k) => ({
+      No: k + 1,
+      動作: i.label,
+      種類: i.kind === 'marker' ? (i.marker === 'out' ? '排出' : '投入') : KIND_LABEL[i.kind],
+      アクチュエータ: i.actuatorId ? acts.get(i.actuatorId) ?? '' : '',
+      回目: i.iter.join('-'),
+      '開始[s]': r4(i.start),
+      '終了[s]': r4(i.end),
+      '時間[s]': r4(i.end - i.start),
+      '本体[s]': r4(i.body),
+      '動作前エレキ[s]': r4(i.pre),
+      '動作後エレキ[s]': r4(i.post),
+      '余裕[s]': r4(i.float),
+      クリティカル: i.critical ? '○' : '',
+    }));
+}
+
+function settingRows(p: Project) {
+  const acts = new Map(p.actuators.map((a) => [a.id, a.name]));
+  return p.nodes
+    .filter((n) => TIMED_KINDS.includes(n.kind))
+    .map((n) => {
+      const d = nodeDuration(n, p.settings);
+      const calc = n.kind === 'action' && n.timing.mode === 'calc';
+      return {
+        動作: n.label,
+        種類: KIND_LABEL[n.kind],
+        アクチュエータ: n.actuatorId ? acts.get(n.actuatorId) ?? '' : '',
+        時間の入れ方: calc ? '計算' : '固定値',
+        '固定値[s]': calc ? '' : n.timing.fixed,
+        'ストローク[mm]': calc ? n.timing.calc.stroke : '',
+        '最高速度[mm/s]': calc ? n.timing.calc.vmax : '',
+        '加速度[mm/s2]': calc ? n.timing.calc.accel : '',
+        '減速度[mm/s2]': calc ? n.timing.calc.decel : '',
+        '整定[s]': calc ? n.timing.calc.settle : '',
+        '計算した移動時間[s]': calc ? r4(motionTime(n.timing.calc).time) : '',
+        エレキ: n.timing.elecMode === 'default' ? '共通' : n.timing.elecMode === 'custom' ? '個別' : 'なし',
+        '本体[s]': r4(d.body),
+        'エレキ合計[s]': r4(d.pre + d.post),
+        '合計[s]': r4(d.total),
+        メモ: n.note ?? '',
+      };
+    });
+}
+
+export function exportExcel(p: Project, c: CalcResult) {
+  const wb = XLSX.utils.book_new();
+  const summary = [
+    ['プロジェクト', p.name],
+    ['サイクルタイム[s]', r4(c.ct)],
+    ['リードタイム[s]', c.lt === undefined ? '（投入/排出マーカーなし）' : r4(c.lt)],
+    ['滞在サイクル数', p.settings.stayCycles],
+    [],
+    ['エレキ共通設定[s]'],
+    ['通信遅延', p.settings.elecDefaults.comm],
+    ['PLCスキャン', p.settings.elecDefaults.scan],
+    ['バルブ/ドライバ応答', p.settings.elecDefaults.valve],
+    ['センサ応答', p.settings.elecDefaults.sensor],
+    ['その他', p.settings.elecDefaults.other],
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), 'サマリ');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(timetableRows(p, c)), '時刻表');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(settingRows(p)), '動作設定');
+  const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  downloadBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${safeName(p.name)}.xlsx`);
+}
+
+export function exportCsv(p: Project, c: CalcResult) {
+  const csv = XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(timetableRows(p, c)));
+  // Excel で文字化けしないよう BOM を付ける
+  downloadBlob(new Blob(['﻿' + csv], { type: 'text/csv' }), `${safeName(p.name)}_時刻表.csv`);
+}

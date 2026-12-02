@@ -1,0 +1,70 @@
+import { ReactFlowProvider } from '@xyflow/react';
+import { useEffect, useState } from 'react';
+import { FlowCanvas } from './components/FlowCanvas';
+import { NodePalette } from './components/NodePalette';
+import { NodeTable } from './components/NodeTable';
+import { PropertyPanel } from './components/PropertyPanel';
+import { TimeChart } from './components/TimeChart';
+import { Toolbar } from './components/Toolbar';
+import { redo, undo } from './store/projectStore';
+
+export default function App() {
+  const [tab, setTab] = useState<'chart' | 'table'>('chart');
+  const [bottomH, setBottomH] = useState(() => Math.max(120, Math.min(340, Math.round(window.innerHeight * 0.38))));
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
+        e.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const startResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const y0 = e.clientY;
+    const h0 = bottomH;
+    const move = (ev: MouseEvent) => setBottomH(Math.min(window.innerHeight - 200, Math.max(120, h0 - (ev.clientY - y0))));
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+
+  return (
+    <ReactFlowProvider>
+      <div className="app" style={{ gridTemplateRows: `auto 1fr 6px ${bottomH}px` }}>
+        <Toolbar />
+        <div className="main">
+          <aside className="left">
+            <NodePalette />
+          </aside>
+          <section className="center">
+            <FlowCanvas />
+          </section>
+          <aside className="right">
+            <PropertyPanel />
+          </aside>
+        </div>
+        <div className="splitter" onMouseDown={startResize} title="ドラッグで高さを変更" />
+        <div className="bottom">
+          <div className="tabs">
+            <button className={tab === 'chart' ? 'on' : ''} onClick={() => setTab('chart')}>タイムチャート</button>
+            <button className={tab === 'table' ? 'on' : ''} onClick={() => setTab('table')}>一覧表</button>
+          </div>
+          <div className="tab-body">{tab === 'chart' ? <TimeChart /> : <NodeTable />}</div>
+        </div>
+      </div>
+    </ReactFlowProvider>
+  );
+}
