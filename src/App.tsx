@@ -21,10 +21,27 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return;
-      if (t.isContentEditable) return;
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
+      // 文字を打つ欄では、文字のコピー・貼り付け・元に戻すを優先する。
+      // 選択欄・ボタン・チェックボックスにフォーカスがあっても（軸を選んだ直後など）ノードのコピペは効かせる
+      const textInput =
+        (t.tagName === 'INPUT' && !['checkbox', 'radio', 'color', 'button', 'range'].includes((t as HTMLInputElement).type)) ||
+        t.tagName === 'TEXTAREA' ||
+        t.isContentEditable;
+      if (textInput) {
+        // 文字を選んでいないときの Ctrl+C は、選んでいるノードのコピーにする
+        const el = t as HTMLInputElement;
+        let noText = true;
+        try {
+          noText = el.selectionStart === el.selectionEnd;
+        } catch {
+          /* number 欄などは選択位置を持たない */
+          noText = !window.getSelection()?.toString();
+        }
+        if (mod && k === 'c' && noText && useStore.getState().selectedIds.length && copySelection()) e.preventDefault();
+        return;
+      }
       if (mod && k === 'c') {
         if (copySelection()) e.preventDefault();
       } else if (mod && k === 'v') {
