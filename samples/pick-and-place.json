@@ -75,13 +75,28 @@
       }
     },
     {
+      "id": "ctS",
+      "kind": "marker",
+      "marker": "ctStart",
+      "label": "CT開始",
+      "position": {
+        "x": 315,
+        "y": 90
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0,
+        "elecMode": "none"
+      }
+    },
+    {
       "id": "in",
       "kind": "marker",
       "marker": "in",
       "label": "投入",
       "position": {
         "x": 315,
-        "y": 90
+        "y": 160
       },
       "timing": {
         "mode": "fixed",
@@ -96,7 +111,7 @@
       "actuatorId": "a_feed",
       "position": {
         "x": 280,
-        "y": 180.5
+        "y": 250.5
       },
       "timing": {
         "mode": "fixed",
@@ -111,7 +126,7 @@
       "actuatorId": "a_z",
       "position": {
         "x": 100,
-        "y": 285.5
+        "y": 355.5
       },
       "timing": {
         "mode": "calc",
@@ -133,7 +148,7 @@
       "actuatorId": "a_vac",
       "position": {
         "x": 100,
-        "y": 390.5
+        "y": 460.5
       },
       "timing": {
         "mode": "fixed",
@@ -148,7 +163,7 @@
       "actuatorId": "a_z",
       "position": {
         "x": 100,
-        "y": 495.5
+        "y": 565.5
       },
       "timing": {
         "mode": "calc",
@@ -170,7 +185,7 @@
       "actuatorId": "a_x",
       "position": {
         "x": 100,
-        "y": 600.5
+        "y": 670.5
       },
       "timing": {
         "mode": "calc",
@@ -192,7 +207,7 @@
       "loopCount": 3,
       "position": {
         "x": 110,
-        "y": 684
+        "y": 754
       },
       "timing": {
         "mode": "fixed",
@@ -207,7 +222,7 @@
       "actuatorId": "a_cam",
       "position": {
         "x": 100,
-        "y": 775.5
+        "y": 845.5
       },
       "timing": {
         "mode": "fixed",
@@ -226,7 +241,7 @@
       "actuatorId": "a_rot",
       "position": {
         "x": 100,
-        "y": 880.5
+        "y": 942
       },
       "timing": {
         "mode": "fixed",
@@ -243,7 +258,7 @@
       "loopStartId": "L1",
       "position": {
         "x": 110,
-        "y": 992
+        "y": 1062
       },
       "timing": {
         "mode": "fixed",
@@ -262,7 +277,7 @@
       "selectedBranch": "OK",
       "position": {
         "x": 100,
-        "y": 1079.5
+        "y": 1149.5
       },
       "timing": {
         "mode": "fixed",
@@ -278,7 +293,7 @@
       "actuatorId": "a_x",
       "position": {
         "x": 100,
-        "y": 1195.5
+        "y": 1265.5
       },
       "timing": {
         "mode": "calc",
@@ -299,7 +314,7 @@
       "label": "NG品 排出",
       "position": {
         "x": 280,
-        "y": 1193.5
+        "y": 1263.5
       },
       "timing": {
         "mode": "fixed",
@@ -315,7 +330,7 @@
       "actuatorId": "a_z",
       "position": {
         "x": 100,
-        "y": 1300.5
+        "y": 1362
       },
       "timing": {
         "mode": "calc",
@@ -339,7 +354,7 @@
       "actuatorId": "a_vac",
       "position": {
         "x": 100,
-        "y": 1405.5
+        "y": 1475.5
       },
       "timing": {
         "mode": "fixed",
@@ -354,7 +369,7 @@
       "label": "排出",
       "position": {
         "x": 135,
-        "y": 1490
+        "y": 1560
       },
       "timing": {
         "mode": "fixed",
@@ -369,7 +384,7 @@
       "actuatorId": "a_z",
       "position": {
         "x": 100,
-        "y": 1545.5
+        "y": 1615.5
       },
       "timing": {
         "mode": "calc",
@@ -391,7 +406,7 @@
       "actuatorId": "a_x",
       "position": {
         "x": 100,
-        "y": 1650.5
+        "y": 1720.5
       },
       "timing": {
         "mode": "calc",
@@ -412,7 +427,7 @@
       "label": "取出し完了待ち",
       "position": {
         "x": 460,
-        "y": 285.5
+        "y": 355.5
       },
       "timing": {
         "mode": "fixed",
@@ -428,7 +443,7 @@
       "actuatorId": "a_feed",
       "position": {
         "x": 460,
-        "y": 390.5
+        "y": 460.5
       },
       "timing": {
         "mode": "fixed",
@@ -442,7 +457,7 @@
       "label": "次ワーク搬入（コンベア）",
       "position": {
         "x": 460,
-        "y": 493.5
+        "y": 563.5
       },
       "timing": {
         "mode": "fixed",
@@ -452,12 +467,27 @@
       "unitId": "u_feed"
     },
     {
+      "id": "ctE",
+      "kind": "marker",
+      "marker": "ctEnd",
+      "label": "CT終了",
+      "position": {
+        "x": 315,
+        "y": 1840
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0,
+        "elecMode": "none"
+      }
+    },
+    {
       "id": "E",
       "kind": "end",
       "label": "END",
       "position": {
         "x": 305,
-        "y": 1770
+        "y": 1910
       },
       "timing": {
         "mode": "fixed",
@@ -468,9 +498,15 @@
   ],
   "edges": [
     {
+      "id": "e_ctS",
+      "source": "ctS",
+      "target": "in",
+      "kind": "flow"
+    },
+    {
       "id": "e1",
       "source": "S",
-      "target": "in",
+      "target": "ctS",
       "kind": "flow"
     },
     {
@@ -580,13 +616,13 @@
     {
       "id": "e19",
       "source": "n12",
-      "target": "E",
+      "target": "ctE",
       "kind": "flow"
     },
     {
       "id": "e20",
       "source": "ng1",
-      "target": "E",
+      "target": "ctE",
       "kind": "flow"
     },
     {
@@ -617,6 +653,12 @@
     {
       "id": "e25",
       "source": "n14",
+      "target": "ctE",
+      "kind": "flow"
+    },
+    {
+      "id": "e_ctE",
+      "source": "ctE",
       "target": "E",
       "kind": "flow"
     }

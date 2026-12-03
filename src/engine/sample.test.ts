@@ -11,6 +11,10 @@ describe('サンプル', () => {
     expect(r.items.filter((i) => i.origId === 'n6')).toHaveLength(3);
     expect(r.items.find((i) => i.origId === 'ng1')).toBeUndefined();
     expect(r.ct).toBeGreaterThan(0);
+    // CTはCT開始（STARTの直後）〜CT終了（ENDの直前）で測る
+    expect(r.ctBasis).toBe('markers');
+    expect(r.ctFrom).toBe(0);
+    expect(r.ctTo).toBeCloseTo(r.items.find((i) => i.kind === 'end')!.end);
     expect(r.lt).toBeGreaterThan(0);
     // 供給後退は Z上昇（取出し）の完了を待つ
     const zUp = r.items.find((i) => i.origId === 'n4')!;
