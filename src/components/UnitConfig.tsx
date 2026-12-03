@@ -1,6 +1,6 @@
 import { unitStats } from '../engine/units';
 import type { ActuatorKind } from '../model/types';
-import { ACTUATOR_KIND_LABEL, KIND_LABEL, UNIT_KINDS } from '../model/types';
+import { ACTUATOR_KIND_LABEL, DEFAULT_ACTUATOR_COLOR, KIND_LABEL, UNIT_KINDS } from '../model/types';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
 import { TextField } from './fields';
@@ -78,7 +78,7 @@ export function UnitConfig() {
               {acts.length === 0 && <div className="muted small">（なし）</div>}
               {acts.map((a) => (
                 <div key={a.id} className="act-member">
-                  <input type="color" value={a.color ?? '#2563eb'} title="色" onChange={(e) => updateActuator(a.id, { color: e.target.value })} />
+                  <input type="color" value={a.color ?? DEFAULT_ACTUATOR_COLOR} title="色" onChange={(e) => updateActuator(a.id, { color: e.target.value })} />
                   <TextField value={a.name} onChange={(v) => updateActuator(a.id, { name: v })} />
                   <button
                     className="mini danger"

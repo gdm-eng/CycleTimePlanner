@@ -1,12 +1,11 @@
 import { create } from 'zustand';
 import { temporal } from 'zundo';
 import type { Actuator, FlowEdge, FlowNode, NodeKind, Project, ProjectSettings, Timing } from '../model/types';
-import { defaultTiming, emptyProject, KIND_LABEL } from '../model/types';
+import { DEFAULT_ACTUATOR_COLOR, defaultTiming, emptyProject, KIND_LABEL } from '../model/types';
 import { normalizeProject } from '../model/normalize';
 
 export const uid = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-export const ACTUATOR_COLORS = ['#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#db2777', '#65a30d', '#4f46e5', '#0d9488', '#a16207'];
 
 const STORAGE_KEY = 'timechart-tool:autosave';
 
@@ -160,7 +159,7 @@ export const useStore = create<State>()(
               id,
               name: a?.name ?? `アクチュエーター${p.actuators.length + 1}`,
               kind: a?.kind ?? 'cylinder',
-              color: a?.color ?? ACTUATOR_COLORS[p.actuators.length % ACTUATOR_COLORS.length],
+              color: a?.color ?? DEFAULT_ACTUATOR_COLOR,
               unitId: a?.unitId,
             }),
           );

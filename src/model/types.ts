@@ -136,6 +136,9 @@ export const TIMED_KINDS: NodeKind[] = ['action', 'process', 'decision', 'wait',
 /** ユニットを個別に選ぶノード（動作ノードはアクチュエーターのユニットに従う） */
 export const UNIT_KINDS: NodeKind[] = ['process', 'wait', 'decision', 'timer'];
 
+/** アクチュエーターの色の初期値（追加したときは全部この色。色分けしたいときだけ変える） */
+export const DEFAULT_ACTUATOR_COLOR = '#2563eb';
+
 export const zeroElec = (): ElecTimes => ({ comm: 0, scan: 0, valve: 0, sensor: 0, other: 0 });
 
 export const defaultTiming = (kind: NodeKind): Timing => ({

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ScheduledItem } from '../engine/schedule';
 import { nodeUnitId, unitStats, type UnitStats } from '../engine/units';
-import { KIND_LABEL } from '../model/types';
+import { DEFAULT_ACTUATOR_COLOR, KIND_LABEL } from '../model/types';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
 import { registerChartElement } from '../io/exportImage';
@@ -65,7 +65,7 @@ export function TimeChart() {
     const nodes = new Map(project.nodes.map((n) => [n.id, n]));
     for (const a of project.actuators) {
       const its = calc.items.filter((i) => i.actuatorId === a.id && i.kind === 'action');
-      if (its.length) out.push({ id: a.id, label: a.name, color: a.color ?? '#2563eb', items: its, unitId: validUnit(a.unitId) });
+      if (its.length) out.push({ id: a.id, label: a.name, color: a.color ?? DEFAULT_ACTUATOR_COLOR, items: its, unitId: validUnit(a.unitId) });
     }
     const others = new Map<string, ScheduledItem[]>();
     for (const i of calc.items) {
