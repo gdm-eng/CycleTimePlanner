@@ -12,7 +12,8 @@ export type NodeKind =
   | 'loopEnd'
   | 'marker';
 
-export type ActuatorKind = 'cylinder' | 'servo' | 'motor' | 'vacuum' | 'other';
+/** electric: 電動シリンダー（サーボ・ステッピングの単軸など）、cylinder: エアシリンダー */
+export type ActuatorKind = 'electric' | 'cylinder' | 'motor' | 'vacuum' | 'other';
 
 /** 機械のユニット（ステーション）。例：供給ユニット、移載ユニット */
 export interface Unit {
@@ -122,8 +123,8 @@ export const KIND_LABEL: Record<NodeKind, string> = {
 };
 
 export const ACTUATOR_KIND_LABEL: Record<ActuatorKind, string> = {
-  cylinder: 'シリンダー',
-  servo: 'サーボ',
+  electric: '電動シリンダー',
+  cylinder: 'エアシリンダー',
   motor: 'モーター',
   vacuum: '吸着',
   other: 'その他',

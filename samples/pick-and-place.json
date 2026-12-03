@@ -33,7 +33,7 @@
     {
       "id": "a_x",
       "name": "X軸サーボ",
-      "kind": "servo",
+      "kind": "electric",
       "color": "#2563eb",
       "unitId": "u_trans"
     },
@@ -54,7 +54,7 @@
     {
       "id": "a_rot",
       "name": "回転軸",
-      "kind": "servo",
+      "kind": "electric",
       "color": "#2563eb",
       "unitId": "u_insp"
     }

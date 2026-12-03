@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FlowNode, NodeKind, Project } from '../model/types';
 import { defaultSettings, defaultTiming, zeroElec } from '../model/types';
-import { normalizeElec } from '../model/normalize';
+import { normalizeElec, normalizeProject } from '../model/normalize';
 import { calculate } from './calculate';
 import { nodeDuration } from './duration';
 import { nodeUnitId, subtractIntervals, unionLength, unitStats } from './units';
@@ -23,7 +23,7 @@ function project(): Project {
     actuators: [
       { id: 'af', name: '供給シリンダー', kind: 'cylinder', unitId: 'uF' },
       { id: 'aa', name: 'Z', kind: 'cylinder', unitId: 'uT' },
-      { id: 'ab', name: 'X', kind: 'servo', unitId: 'uT' },
+      { id: 'ab', name: 'X', kind: 'electric', unitId: 'uT' },
       { id: 'ax', name: '未割当', kind: 'other' },
     ],
     nodes: [
@@ -128,5 +128,12 @@ describe('エレキ時間の引き継ぎ', () => {
   it('新しい形式はそのまま、欠けていれば初期値', () => {
     expect(normalizeElec({ pre: 0.1, post: 0.2 }, zeroElec())).toEqual({ pre: 0.1, post: 0.2 });
     expect(normalizeElec(undefined, { pre: 0.035, post: 0.01 })).toEqual({ pre: 0.035, post: 0.01 });
+  });
+});
+
+describe('アクチュエーターの種類の引き継ぎ', () => {
+  it('以前の「サーボ」は「電動シリンダー」になる', () => {
+    const p = normalizeProject({ nodes: [], actuators: [{ id: 'a', name: 'X', kind: 'servo' }, { id: 'b', name: 'Z', kind: 'cylinder' }] });
+    expect(p.actuators.map((a) => a.kind)).toEqual(['electric', 'cylinder']);
   });
 });

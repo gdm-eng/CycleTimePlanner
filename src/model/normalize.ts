@@ -25,7 +25,8 @@ export function normalizeProject(raw: unknown): Project {
     version: 1,
     name: p.name ?? base.name,
     units: p.units ?? [],
-    actuators: p.actuators ?? [],
+    // 以前の「サーボ」は「電動シリンダー」に引き継ぐ
+    actuators: (p.actuators ?? []).map((a) => ((a.kind as string) === 'servo' ? { ...a, kind: 'electric' as const } : a)),
     nodes: p.nodes.map((n) => {
       const t = defaultTiming(n.kind);
       return {
