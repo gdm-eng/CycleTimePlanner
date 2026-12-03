@@ -4,6 +4,7 @@ import { KIND_LABEL, TIMED_KINDS, UNIT_KINDS } from '../model/types';
 import { copySelection, pasteClip } from '../store/clipboard';
 import { useStore } from '../store/projectStore';
 import { TIME_STEP_S } from './fields';
+import { ActuatorOptions } from './ActuatorPicker';
 
 /** 複数のノードを選んだときの右パネル：共通の項目をまとめて変える */
 export function BulkPanel({ ids }: { ids: string[] }) {
@@ -69,9 +70,7 @@ export function BulkPanel({ ids }: { ids: string[] }) {
               </span>
               <select value={aid} onChange={(e) => editNodes(idsOf(ns), (n) => void (n.actuatorId = e.target.value || undefined))}>
                 <option value="">未設定</option>
-                {project.actuators.map((a) => (
-                  <option key={a.id} value={a.id}>{a.name}</option>
-                ))}
+                <ActuatorOptions project={project} />
               </select>
             </label>
           ))}

@@ -7,6 +7,7 @@ import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
 import { NumField, TextField, TimeField } from './fields';
 import { timingSummary } from './PropertyPanel';
+import { ActuatorOptions } from './ActuatorPicker';
 
 type SortKey = 'name' | 'kind' | 'unit' | 'actuator' | 'total' | 'start' | 'float';
 
@@ -133,7 +134,7 @@ export function NodeTable() {
                   {n.kind === 'action' && (
                     <select value={n.actuatorId ?? ''} onChange={(e) => updateNode(n.id, { actuatorId: e.target.value || undefined })}>
                       <option value="">—</option>
-                      {project.actuators.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                      <ActuatorOptions project={project} />
                     </select>
                   )}
                 </td>

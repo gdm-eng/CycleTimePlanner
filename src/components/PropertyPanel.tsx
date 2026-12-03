@@ -1,11 +1,11 @@
 import { durationIn } from '../engine/duration';
 import { motionTime } from '../engine/motion';
-import { nodeUnitId } from '../engine/units';
 import type { ElecTimes, FlowNode, MotionParams, MarkerType, Timing } from '../model/types';
 import { KIND_LABEL, TIMED_KINDS, UNIT_KINDS } from '../model/types';
 import { usePrefs } from '../store/uiPrefs';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
+import { ActuatorPicker } from './ActuatorPicker';
 import { BulkPanel } from './BulkPanel';
 import { ELEC_STEP_S, NumField, TextField, TimeField } from './fields';
 
@@ -29,15 +29,13 @@ function SinglePanel() {
 
 function NodeProps({ node }: { node: FlowNode }) {
   const project = useStore((s) => s.project);
-  const { updateNode, updateTiming, addActuator, removeNodes } = useStore.getState();
+  const { updateNode, updateTiming, removeNodes } = useStore.getState();
   const calc = useCalc();
   const unit = project.settings.displayUnit;
   const d = durationIn(node, project);
   const occurrences = calc.items.filter((i) => i.origId === node.id);
   const t = node.timing;
   const timed = TIMED_KINDS.includes(node.kind);
-  const unitId = nodeUnitId(node, project);
-  const unitName = project.units.find((u) => u.id === unitId)?.name;
 
   const actuator = node.actuatorId ? project.actuators.find((a) => a.id === node.actuatorId) : undefined;
   const axis = node.kind === 'action' && !!node.useAxis && !!actuator?.timing;
@@ -60,34 +58,9 @@ function NodeProps({ node }: { node: FlowNode }) {
       </label>
 
       {node.kind === 'action' && (
-        <label className="row">
-          <span>アクチュエーター</span>
-          <select
-            value={node.actuatorId ?? ''}
-            onChange={(e) => {
-              if (e.target.value === '__new') {
-                // 名前は下パネルの「ユニット構成」で変更できる
-                updateNode(node.id, { actuatorId: addActuator() });
-              } else updateNode(node.id, { actuatorId: e.target.value || undefined });
-            }}
-          >
-            <option value="">（未設定）</option>
-            {project.actuators.map((a) => (
-              <option key={a.id} value={a.id}>{a.name}</option>
-            ))}
-            <option value="__new">＋ 新しく追加…</option>
-          </select>
-        </label>
+        <ActuatorPicker key={`${node.id}:${node.actuatorId ?? ''}`} actuatorId={node.actuatorId} onChange={(id) => updateNode(node.id, { actuatorId: id })} />
       )}
 
-      {node.kind === 'action' && (
-        <div className="row">
-          <span>ユニット</span>
-          <span className={unitId ? '' : 'muted'} title="アクチュエーターのユニットに従います（下パネルの「ユニット構成」で変更）">
-            {unitName ?? '未設定'}<small className="muted">（アクチュエーターから）</small>
-          </span>
-        </div>
-      )}
       {UNIT_KINDS.includes(node.kind) && (
         <label className="row">
           <span>ユニット</span>
