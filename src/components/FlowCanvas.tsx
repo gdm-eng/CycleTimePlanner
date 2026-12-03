@@ -25,6 +25,8 @@ import { proximityCandidate, type Box, type ConnectCandidate } from '../engine/c
 
 /** ノードを近づけてつなぐ距離（中心どうし、フロー座標） */
 const PROXIMITY = 130;
+/** 選んでいる矢印の色 */
+const SELECT_COLOR = '#0ea5e9';
 
 export const DND_TYPE = 'application/x-timechart-node';
 
@@ -243,9 +245,19 @@ export function FlowCanvas() {
     [rf, addNode],
   );
 
-  // 表示用の矢印：近づけたときの下書きの矢印を足す
+  // 表示用の矢印：選んでいる矢印は水色にして手前に描き（縁の光は styles.css）、近づけたときの下書きの矢印を足す
   const shownEdges = useMemo<Edge[]>(() => {
-    let es = edges;
+    let es = edges.map((e) =>
+      e.selected
+        ? {
+            ...e,
+            zIndex: 1000,
+            style: { ...e.style, stroke: SELECT_COLOR, opacity: 1 },
+            markerEnd: { type: MarkerType.ArrowClosed, color: SELECT_COLOR },
+            labelStyle: { ...e.labelStyle, fill: SELECT_COLOR },
+          }
+        : e,
+    );
     if (tempEdge)
       es = [
         ...es,
