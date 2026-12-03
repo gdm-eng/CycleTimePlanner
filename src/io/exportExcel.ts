@@ -86,11 +86,8 @@ export function exportExcel(p: Project, c: CalcResult) {
     ['滞在サイクル数', p.settings.stayCycles],
     [],
     ['エレキ共通設定[s]'],
-    ['通信遅延', p.settings.elecDefaults.comm],
-    ['PLCスキャン', p.settings.elecDefaults.scan],
-    ['バルブ/ドライバー応答', p.settings.elecDefaults.valve],
-    ['センサー応答', p.settings.elecDefaults.sensor],
-    ['その他', p.settings.elecDefaults.other],
+    ['動作前の遅れ（通信・スキャン・バルブ応答など）', p.settings.elecDefaults.pre],
+    ['動作後の遅れ（センサー応答など）', p.settings.elecDefaults.post],
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), 'サマリ');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(timetableRows(p, c)), '時刻表');

@@ -88,7 +88,7 @@ describe('calculate', () => {
 
   it('エレキ時間が加算される', () => {
     const p = project([node('S', 'start'), node('A', 'action', 1), node('E', 'end')], [edge('S', 'A'), edge('A', 'E')]);
-    p.settings.elecDefaults = { comm: 0.01, scan: 0.02, valve: 0.03, sensor: 0.04, other: 0 };
+    p.settings.elecDefaults = { pre: 0.06, post: 0.04 };
     p.nodes[1].timing.elecMode = 'default';
     const r = calculate(p);
     expect(r.ct).toBeCloseTo(1.1);

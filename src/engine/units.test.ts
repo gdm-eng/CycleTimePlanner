@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FlowNode, NodeKind, Project } from '../model/types';
 import { defaultSettings, defaultTiming, zeroElec } from '../model/types';
+import { normalizeElec } from '../model/normalize';
 import { calculate } from './calculate';
 import { nodeDuration } from './duration';
 import { nodeUnitId, subtractIntervals, unionLength, unitStats } from './units';
@@ -81,7 +82,7 @@ describe('ユニット', () => {
 
 describe('意図的な待ち', () => {
   it('動作後待ちは動作時間に足され、センサー応答のあとに来る', () => {
-    const n = node('A', 'action', 0.5, { dwell: 0.2, timing: { ...defaultTiming('action'), fixed: 0.5, elecMode: 'custom', elec: { ...zeroElec(), sensor: 0.01 } } });
+    const n = node('A', 'action', 0.5, { dwell: 0.2, timing: { ...defaultTiming('action'), fixed: 0.5, elecMode: 'custom', elec: { ...zeroElec(), post: 0.01 } } });
     const d = nodeDuration(n, defaultSettings());
     expect(d.dwell).toBeCloseTo(0.2);
     expect(d.total).toBeCloseTo(0.71);
@@ -115,5 +116,17 @@ describe('意図的な待ち', () => {
     expect(trans.idle).toBeCloseTo(1);
     expect(trans.rate).toBeCloseTo(1 / 3);
     expect(trans.dwellIntervals).toEqual([[1, 2]]);
+  });
+});
+
+describe('エレキ時間の引き継ぎ', () => {
+  it('古い5項目は動作前・動作後に合計して引き継ぐ', () => {
+    const e = normalizeElec({ comm: 0.005, scan: 0.01, valve: 0.02, other: 0.001, sensor: 0.01 }, zeroElec());
+    expect(e.pre).toBeCloseTo(0.036);
+    expect(e.post).toBeCloseTo(0.01);
+  });
+  it('新しい形式はそのまま、欠けていれば初期値', () => {
+    expect(normalizeElec({ pre: 0.1, post: 0.2 }, zeroElec())).toEqual({ pre: 0.1, post: 0.2 });
+    expect(normalizeElec(undefined, { pre: 0.035, post: 0.01 })).toEqual({ pre: 0.035, post: 0.01 });
   });
 });

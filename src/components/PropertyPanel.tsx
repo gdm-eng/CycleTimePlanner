@@ -9,11 +9,8 @@ import { fmtTime, useCalc } from '../store/useCalc';
 import { NumField, TextField, TimeField } from './fields';
 
 const ELEC_LABELS: [keyof ElecTimes, string, string][] = [
-  ['comm', '通信遅延', '動作前'],
-  ['scan', 'PLCスキャン', '動作前'],
-  ['valve', 'バルブ/ドライバー応答', '動作前'],
-  ['other', 'その他', '動作前'],
-  ['sensor', 'センサー応答', '動作後'],
+  ['pre', '動作前の遅れ', '通信・PLCスキャン・バルブ/ドライバー応答など'],
+  ['post', '動作後の遅れ', 'センサー応答など'],
 ];
 
 export function PropertyPanel() {
@@ -169,7 +166,7 @@ function NodeProps({ node }: { node: FlowNode }) {
           {t.elecMode === 'custom' &&
             ELEC_LABELS.map(([k, label, when]) => (
               <label className="row" key={k}>
-                <span>{label}<small>（{when}）</small></span>
+                <span title={when}>{label}</span>
                 <TimeField value={t.elec[k]} onChange={(v) => setElec({ [k]: v })} />
               </label>
             ))}
@@ -297,11 +294,11 @@ function ProjectSettingsPanel() {
         <legend>エレキ時間の共通設定</legend>
         {ELEC_LABELS.map(([k, label, when]) => (
           <label className="row" key={k}>
-            <span>{label}<small>（{when}）</small></span>
+            <span title={when}>{label}</span>
             <TimeField value={s.elecDefaults[k]} onChange={(v) => updateSettings({ elecDefaults: { ...s.elecDefaults, [k]: v } })} />
           </label>
         ))}
-        <p className="hint">「共通設定」を選んだ動作すべてに足されます。</p>
+        <p className="hint">動作前＝通信・PLCスキャン・バルブ/ドライバー応答など、動作後＝センサー応答など。「共通設定」を選んだ動作すべてに足されます。</p>
       </fieldset>
       <ViewPrefs />
     </div>

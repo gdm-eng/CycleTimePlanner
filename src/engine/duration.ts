@@ -48,8 +48,8 @@ export function nodeDuration(node: FlowNode, settings: ProjectSettings): NodeDur
   }
 
   const e = effectiveElec(node, settings);
-  const pre = nz(e.comm) + nz(e.scan) + nz(e.valve) + nz(e.other);
-  const post = nz(e.sensor);
+  const pre = nz(e.pre);
+  const post = nz(e.post);
   // 動作後待ちは、センサー応答のあとに入れる
   const dwell = node.kind === 'action' ? nz(node.dwell ?? 0) : 0;
   return { pre, body, post, dwell, total: pre + body + post + dwell, error };

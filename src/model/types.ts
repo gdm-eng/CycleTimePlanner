@@ -29,13 +29,12 @@ export interface Actuator {
   unitId?: string;
 }
 
-/** エレキ時間（信号の遅れ）の内訳 */
+/** エレキ時間（信号の遅れ） */
 export interface ElecTimes {
-  comm: number; // 通信遅延
-  scan: number; // PLCスキャン
-  valve: number; // バルブ／ドライバー応答
-  sensor: number; // センサー応答（動作後）
-  other: number; // その他
+  /** 動作前の遅れ：指令が出てから動き出すまで（通信・PLCスキャン・バルブ／ドライバー応答など） */
+  pre: number;
+  /** 動作後の遅れ：動き終わってから確認できるまで（センサー応答など） */
+  post: number;
 }
 
 export type ElecMode = 'default' | 'custom' | 'none';
@@ -139,7 +138,7 @@ export const UNIT_KINDS: NodeKind[] = ['process', 'wait', 'decision', 'timer'];
 /** アクチュエーターの色の初期値（追加したときは全部この色。色分けしたいときだけ変える） */
 export const DEFAULT_ACTUATOR_COLOR = '#2563eb';
 
-export const zeroElec = (): ElecTimes => ({ comm: 0, scan: 0, valve: 0, sensor: 0, other: 0 });
+export const zeroElec = (): ElecTimes => ({ pre: 0, post: 0 });
 
 export const defaultTiming = (kind: NodeKind): Timing => ({
   mode: 'fixed',
@@ -150,7 +149,7 @@ export const defaultTiming = (kind: NodeKind): Timing => ({
 });
 
 export const defaultSettings = (): ProjectSettings => ({
-  elecDefaults: { comm: 0.005, scan: 0.01, valve: 0.02, sensor: 0.01, other: 0 },
+  elecDefaults: { pre: 0.035, post: 0.01 },
   stayCycles: 1,
   displayUnit: 's',
 });

@@ -214,11 +214,8 @@
         "fixed": 0.12,
         "elecMode": "custom",
         "elec": {
-          "comm": 0.01,
-          "scan": 0.01,
-          "valve": 0,
-          "sensor": 0.02,
-          "other": 0
+          "pre": 0.02,
+          "post": 0.02
         }
       }
     },
@@ -626,11 +623,8 @@
   ],
   "settings": {
     "elecDefaults": {
-      "comm": 0.005,
-      "scan": 0.01,
-      "valve": 0.02,
-      "sensor": 0.01,
-      "other": 0
+      "pre": 0.035,
+      "post": 0.01
     },
     "stayCycles": 1,
     "displayUnit": "s"
