@@ -119,6 +119,7 @@ h3 { margin: 12px 0 6px; font-size: 13px; display: flex; align-items: center; ga
 .fn-marker { border-radius: 14px; min-width: 90px; font-weight: 700; }
 .fn-marker.is-in { background: #f0fdf4; border-color: #16a34a; color: #15803d; }
 .fn-marker.is-out { background: #fff7ed; border-color: #ea580c; color: #c2410c; }
+.fn-marker.is-ctStart, .fn-marker.is-ctEnd { background: #fef2f2; border-color: #dc2626; color: #b91c1c; }
 .fn.is-critical { border-color: var(--crit); box-shadow: 0 0 0 2px #fecaca; }
 .fn-action.is-critical { border-left-color: var(--crit) !important; }
 .fn.is-selected { box-shadow: 0 0 0 3px #7dd3fc; }

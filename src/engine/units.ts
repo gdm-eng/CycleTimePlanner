@@ -88,12 +88,14 @@ export function unitStats(project: Project, calc: CalcResult): UnitStats[] {
     if (d > 0) g.dwell.push([it.end - d, it.end]);
   }
   const ct = calc.ct;
+  const lo = calc.ctFrom;
+  const hi = calc.ctTo;
   const out: UnitStats[] = [];
   const push = (uid: string | null, name: string) => {
     const g = groups.get(uid) ?? { busy: [], dwell: [], count: 0 };
     const all = [...g.busy, ...g.dwell];
-    const busyIntervals = mergeIntervals(g.busy, 0, ct);
-    const dwellIntervals = subtractIntervals(mergeIntervals(g.dwell, 0, ct), busyIntervals);
+    const busyIntervals = mergeIntervals(g.busy, lo, hi);
+    const dwellIntervals = subtractIntervals(mergeIntervals(g.dwell, lo, hi), busyIntervals);
     const len = (ivs: [number, number][]) => ivs.reduce((t, [a, b]) => t + (b - a), 0);
     const busy = len(busyIntervals);
     const dwell = len(dwellIntervals);

@@ -1,6 +1,8 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { memo } from 'react';
-import type { FlowNode } from '../../model/types';
+import type { FlowNode, MarkerType } from '../../model/types';
+
+const MARKER_ICON: Record<MarkerType, string> = { in: '⬆', out: '⬇', ctStart: '▶', ctEnd: '■' };
 
 export interface NodeViewData extends Record<string, unknown> {
   node: FlowNode;
@@ -117,9 +119,9 @@ export const LoopNode = memo(({ data, selected }: NodeProps<RFNode>) => {
 });
 
 export const MarkerNode = memo(({ data, selected }: NodeProps<RFNode>) => (
-  <div className={cls(data, selected, `fn fn-marker ${data.node.marker === 'out' ? 'is-out' : 'is-in'}`)}>
+  <div className={cls(data, selected, `fn fn-marker is-${data.node.marker ?? 'in'}`)}>
     <In />
-    <span>{data.node.marker === 'out' ? '⬇ ' : '⬆ '}{data.node.label}</span>
+    <span>{MARKER_ICON[data.node.marker ?? 'in']} {data.node.label}</span>
     <Out />
   </div>
 ));

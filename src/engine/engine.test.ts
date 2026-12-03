@@ -210,3 +210,45 @@ describe('calculate', () => {
     expect(r.issues.some((i) => i.message.includes('同時'))).toBe(true);
   });
 });
+
+describe('CT開始・CT終了マーカー', () => {
+  const mk = (id: string, m: 'ctStart' | 'ctEnd') => node(id, 'marker', 0, { marker: m });
+
+  it('CTはCT開始〜CT終了の間。前後の動作はクリティカルにしない', () => {
+    // S → A(1) → [CT開始] → B(2) → C(1) → [CT終了] → D(0.5) → E
+    const p = project(
+      [node('S', 'start'), node('A', 'action', 1), mk('CS', 'ctStart'), node('B', 'action', 2), node('C', 'action', 1), mk('CE', 'ctEnd'), node('D', 'action', 0.5), node('E', 'end')],
+      [edge('S', 'A'), edge('A', 'CS'), edge('CS', 'B'), edge('B', 'C'), edge('C', 'CE'), edge('CE', 'D'), edge('D', 'E')],
+    );
+    const r = calculate(p);
+    expect(r.ctBasis).toBe('markers');
+    expect(r.ctFrom).toBeCloseTo(1);
+    expect(r.ctTo).toBeCloseTo(4);
+    expect(r.ct).toBeCloseTo(3);
+    expect(item(r, 'B').critical).toBe(true);
+    expect(item(r, 'C').critical).toBe(true);
+    expect(item(r, 'A').critical).toBe(false);
+    expect(item(r, 'D').critical).toBe(false);
+  });
+
+  it('CT開始より前に始まり、CT終了を遅らせている並列の動作はクリティカル', () => {
+    // S → A(1) → [CT開始] → B(2) → [CT終了] → E、S → P(4) → [CT終了]
+    const p = project(
+      [node('S', 'start'), node('A', 'action', 1), mk('CS', 'ctStart'), node('B', 'action', 2), node('P', 'action', 4), mk('CE', 'ctEnd'), node('E', 'end')],
+      [edge('S', 'A'), edge('A', 'CS'), edge('CS', 'B'), edge('B', 'CE'), edge('S', 'P'), edge('P', 'CE'), edge('CE', 'E')],
+    );
+    const r = calculate(p);
+    expect(r.ct).toBeCloseTo(3); // 4 − 1
+    expect(item(r, 'P').critical).toBe(true);
+    expect(item(r, 'B').critical).toBe(false);
+    expect(item(r, 'B').float).toBeCloseTo(1);
+  });
+
+  it('片方しかなければ警告して START〜END で計算する', () => {
+    const p = project([node('S', 'start'), mk('CS', 'ctStart'), node('A', 'action', 1), node('E', 'end')], [edge('S', 'CS'), edge('CS', 'A'), edge('A', 'E')]);
+    const r = calculate(p);
+    expect(r.ctBasis).toBe('end');
+    expect(r.ct).toBeCloseTo(1);
+    expect(r.issues.some((i) => i.message.includes('CT開始とCT終了'))).toBe(true);
+  });
+});

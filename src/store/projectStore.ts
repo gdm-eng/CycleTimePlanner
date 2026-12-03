@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { temporal } from 'zundo';
 import type { Actuator, FlowEdge, FlowNode, NodeKind, Project, ProjectSettings, Timing } from '../model/types';
-import { DEFAULT_ACTUATOR_COLOR, defaultTiming, emptyProject, KIND_LABEL } from '../model/types';
+import { DEFAULT_ACTUATOR_COLOR, defaultTiming, emptyProject, KIND_LABEL, MARKER_LABEL } from '../model/types';
 import { normalizeProject } from '../model/normalize';
 
 export const uid = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -17,7 +17,7 @@ interface State {
   setProject: (p: Project) => void;
   loadProject: (p: Project) => void;
   select: (id: string | null) => void;
-  addNode: (kind: NodeKind, position: { x: number; y: number }) => string;
+  addNode: (kind: NodeKind, position: { x: number; y: number }, variant?: string) => string;
   updateNode: (id: string, patch: Partial<FlowNode>) => void;
   updateTiming: (id: string, patch: Partial<Timing>) => void;
   removeNodes: (ids: string[]) => void;
@@ -70,7 +70,7 @@ export const useStore = create<State>()(
         loadProject: (p) => set((s) => ({ project: p, selectedId: null, loadSeq: s.loadSeq + 1 })),
         select: (id) => set({ selectedId: id }),
 
-        addNode: (kind, position) => {
+        addNode: (kind, position, variant) => {
           const id = uid('n');
           const p = get().project;
           const count = p.nodes.filter((n) => n.kind === kind).length + 1;
@@ -98,9 +98,11 @@ export const useStore = create<State>()(
             }
           }
           if (kind === 'marker') {
-            const hasIn = p.nodes.some((n) => n.marker === 'in');
-            node.marker = hasIn ? 'out' : 'in';
-            node.label = hasIn ? '排出' : '投入';
+            // 投入→排出、CT開始→CT終了の順に、まだ無いほうを置く
+            const [a, b] = variant === 'ct' ? (['ctStart', 'ctEnd'] as const) : (['in', 'out'] as const);
+            const m = p.nodes.some((n) => n.marker === a) ? b : a;
+            node.marker = m;
+            node.label = MARKER_LABEL[m];
           }
           if (kind === 'action' && p.actuators.length) node.actuatorId = p.actuators[0].id;
           mut((q) => q.nodes.push(node));

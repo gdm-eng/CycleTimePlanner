@@ -70,8 +70,8 @@ export interface FlowNode {
   loopCount?: number;
   /** loopEnd: 対応する loopStart の id */
   loopStartId?: string;
-  /** marker: 投入 / 排出 */
-  marker?: 'in' | 'out';
+  /** marker: 投入・排出（LTの起点・終点）、CT開始・CT終了（CTの起点・終点） */
+  marker?: MarkerType;
   /** action: 動作後の意図的な待ち時間（ワーク安定・振動収まりなど） s */
   dwell?: number;
   /** action: 動作後の待ちの理由 */
@@ -80,6 +80,15 @@ export interface FlowNode {
   unitId?: string;
   note?: string;
 }
+
+export type MarkerType = 'in' | 'out' | 'ctStart' | 'ctEnd';
+
+export const MARKER_LABEL: Record<MarkerType, string> = {
+  in: '投入',
+  out: '排出',
+  ctStart: 'CT開始',
+  ctEnd: 'CT終了',
+};
 
 export type EdgeKind = 'flow' | 'signal';
 
@@ -119,7 +128,7 @@ export const KIND_LABEL: Record<NodeKind, string> = {
   timer: 'タイマー待ち',
   loopStart: 'ループ開始',
   loopEnd: 'ループ終了',
-  marker: '投入/排出',
+  marker: 'マーカー',
 };
 
 export const ACTUATOR_KIND_LABEL: Record<ActuatorKind, string> = {

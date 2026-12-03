@@ -88,7 +88,10 @@ export function Toolbar() {
           </div>
         )}
       </div>
-      <div className="metric">
+      <div
+        className="metric"
+        title={calc.ctBasis === 'markers' ? `CT開始 ${fmtTime(calc.ctFrom, unit)} → CT終了 ${fmtTime(calc.ctTo, unit)}` : 'START〜END。CT開始・CT終了マーカーを置くと、その間をCTにします'}
+      >
         <span>サイクルタイム</span>
         <b className="ct">{fmtTime(calc.ct, unit)}</b>
       </div>

@@ -112,7 +112,7 @@ export function TimeChart() {
   } else rows.forEach(pushRow);
   const bodyBottom = yy;
 
-  const span = Math.max(calc.ct, ...calc.items.map((i) => i.end + (i.critical ? 0 : 0)), 0.001);
+  const span = Math.max(calc.ctTo, ...calc.items.map((i) => i.end), 0.001);
   const fitScale = Math.max(10, (wrapW - LABEL_W - PAD_R) / span);
   const scale = zoom === 'fit' ? fitScale : zoom;
   const chartW = span * scale;
@@ -188,7 +188,7 @@ export function TimeChart() {
                     <text x={LABEL_W + 6} y={ln.y + 12} fontSize={10} fill="#3730a3">
                       {`稼働 ${fmtTime(st.busy, unit)}　${st.dwell > 0 ? `意図的な待ち ${fmtTime(st.dwell, unit)}　` : ''}待ち ${fmtTime(st.idle, unit)}　稼働率 ${(st.rate * 100).toFixed(0)}%`}
                     </text>
-                    <rect x={x(0)} y={ln.y + 17} width={calc.ct * scale} height={8} fill="#e0e7ff" />
+                    <rect x={x(calc.ctFrom)} y={ln.y + 17} width={calc.ct * scale} height={8} fill="#e0e7ff" />
                     {st.busyIntervals.map(([a, b], k) => (
                       <rect key={k} x={x(a)} y={ln.y + 17} width={Math.max(1, (b - a) * scale)} height={8} fill="#6366f1">
                         <title>{`${st.name} 稼働 ${fmtTime(a, unit)} → ${fmtTime(b, unit)}`}</title>
@@ -265,8 +265,15 @@ export function TimeChart() {
                 <text x={x(m.end) + 3} y={H - 2} fontSize={10} fill="#ea580c">排出</text>
               </g>
             ))}
-            <line x1={x(calc.ct)} x2={x(calc.ct)} y1={HEADER_H + 4} y2={H - 10} stroke={CRIT} strokeWidth={1.5} strokeDasharray="6 3" />
-            <text x={x(calc.ct) + 4} y={HEADER_H + 12} fontSize={11} fontWeight={700} fill={CRIT}>CT {fmtTime(calc.ct, unit)}</text>
+            {calc.ctBasis === 'markers' && (
+              <>
+                <rect x={x(calc.ctFrom)} y={HEADER_H + AXIS_H} width={Math.max(0, calc.ct * scale)} height={H - 10 - HEADER_H - AXIS_H} fill={CRIT} opacity={0.04} pointerEvents="none" />
+                <line x1={x(calc.ctFrom)} x2={x(calc.ctFrom)} y1={HEADER_H + 4} y2={H - 10} stroke={CRIT} strokeWidth={1.5} strokeDasharray="6 3" />
+                <text x={x(calc.ctFrom) + 4} y={HEADER_H + 12} fontSize={11} fontWeight={700} fill={CRIT}>CT開始</text>
+              </>
+            )}
+            <line x1={x(calc.ctTo)} x2={x(calc.ctTo)} y1={HEADER_H + 4} y2={H - 10} stroke={CRIT} strokeWidth={1.5} strokeDasharray="6 3" />
+            <text x={x(calc.ctTo) + 4} y={HEADER_H + 12} fontSize={11} fontWeight={700} fill={CRIT}>CT {fmtTime(calc.ct, unit)}</text>
 
             {/* 左の行ラベル（横スクロールしても固定） */}
             <g transform={`translate(${scrollX},0)`}>

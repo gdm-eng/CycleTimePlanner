@@ -175,10 +175,10 @@ export function FlowCanvas() {
   const onDrop = useCallback(
     (ev: DragEvent) => {
       ev.preventDefault();
-      const kind = ev.dataTransfer.getData(DND_TYPE) as NodeKind;
+      const [kind, variant] = ev.dataTransfer.getData(DND_TYPE).split(':') as [NodeKind, string | undefined];
       if (!kind) return;
       const pos = rf.screenToFlowPosition({ x: ev.clientX, y: ev.clientY });
-      addNode(kind, placeAtCenter(kind, pos));
+      addNode(kind, placeAtCenter(kind, pos), variant);
     },
     [rf, addNode],
   );

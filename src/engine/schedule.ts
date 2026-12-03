@@ -1,4 +1,4 @@
-import type { NodeKind } from '../model/types';
+import type { MarkerType, NodeKind } from '../model/types';
 import type { EGraph, Issue } from './graph';
 import type { NodeDuration } from './duration';
 
@@ -11,7 +11,7 @@ export interface ScheduledItem {
   label: string;
   kind: NodeKind;
   actuatorId?: string;
-  marker?: 'in' | 'out';
+  marker?: MarkerType;
   start: number;
   end: number;
   pre: number;
@@ -39,6 +39,8 @@ export function schedule(
   g: EGraph,
   durationOf: (key: string) => NodeDuration,
   issues: Issue[],
+  /** CTの起点・終点（展開後のキー）。終点があれば、そこを基準に余裕時間とクリティカルパスを求める */
+  ctRange?: { from?: string; to?: string },
 ): ScheduleResult {
   const keys = [...g.nodes.keys()];
   const preds = new Map<string, string[]>(keys.map((k) => [k, []]));
@@ -81,15 +83,38 @@ export function schedule(
   }
   const makespan = Math.max(0, ...order.map((k) => EF.get(k)!));
 
+  // CTの終点（なければ全体の終わり）に影響するノード
+  const sink = ctRange?.to && EF.has(ctRange.to) ? ctRange.to : undefined;
+  const affects = new Set<string>();
+  if (sink) {
+    const stack = [sink];
+    while (stack.length) {
+      const k = stack.pop()!;
+      if (affects.has(k)) continue;
+      affects.add(k);
+      stack.push(...preds.get(k)!);
+    }
+  }
+  const windowStart = ctRange?.from && ES.has(ctRange.from) ? ES.get(ctRange.from)! : 0;
+
   const LF = new Map<string, number>();
   const LS = new Map<string, number>();
   for (let i = order.length - 1; i >= 0; i--) {
     const k = order[i];
-    const ss = succs.get(k)!.filter((s) => LS.has(s));
-    const lf = ss.length ? Math.min(...ss.map((s) => LS.get(s)!)) : makespan;
+    let lf: number;
+    if (sink && affects.has(k)) {
+      const ss = succs.get(k)!.filter((s) => affects.has(s) && LS.has(s));
+      lf = k === sink ? EF.get(k)! : ss.length ? Math.min(...ss.map((s) => LS.get(s)!)) : EF.get(sink)!;
+    } else {
+      const ss = succs.get(k)!.filter((s) => LS.has(s) && (!sink || !affects.has(s)));
+      lf = ss.length ? Math.min(...ss.map((s) => LS.get(s)!)) : makespan;
+    }
     LF.set(k, lf);
     LS.set(k, lf - dur.get(k)!.total);
   }
+  // CTの区間（起点〜終点）でCTを決めているものだけをクリティカルとする
+  const isCritical = (k: string, float: number) =>
+    float < 1e-7 && (!sink || (affects.has(k) && (ES.get(k)! >= windowStart - 1e-9 || EF.get(k)! > windowStart + 1e-9)));
 
   const items: ScheduledItem[] = order.map((k) => {
     const n = g.nodes.get(k)!;
@@ -110,7 +135,7 @@ export function schedule(
       post: d.post,
       dwell: d.dwell,
       float,
-      critical: float < 1e-7,
+      critical: isCritical(k, float),
     };
   });
 

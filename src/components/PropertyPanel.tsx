@@ -1,7 +1,7 @@
 import { nodeDuration } from '../engine/duration';
 import { motionTime } from '../engine/motion';
 import { nodeUnitId } from '../engine/units';
-import type { ElecTimes, FlowNode, MotionParams } from '../model/types';
+import type { ElecTimes, FlowNode, MotionParams, MarkerType } from '../model/types';
 import { KIND_LABEL, TIMED_KINDS, UNIT_KINDS } from '../model/types';
 import { usePrefs } from '../store/uiPrefs';
 import { useStore } from '../store/projectStore';
@@ -108,9 +108,11 @@ function NodeProps({ node }: { node: FlowNode }) {
       {node.kind === 'marker' && (
         <label className="row">
           <span>種類</span>
-          <select value={node.marker ?? 'in'} onChange={(e) => updateNode(node.id, { marker: e.target.value as 'in' | 'out' })}>
+          <select value={node.marker ?? 'in'} onChange={(e) => updateNode(node.id, { marker: e.target.value as MarkerType })}>
             <option value="in">投入（LTの起点）</option>
             <option value="out">排出（LTの終点）</option>
+            <option value="ctStart">CT開始（CTの起点）</option>
+            <option value="ctEnd">CT終了（CTの終点）</option>
           </select>
         </label>
       )}

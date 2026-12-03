@@ -6,8 +6,13 @@ import { schedule, type ScheduledItem } from './schedule';
 
 export interface CalcResult {
   items: ScheduledItem[];
-  /** サイクルタイム */
+  /** サイクルタイム（＝ctTo − ctFrom） */
   ct: number;
+  /** CTを測る区間。CT開始・CT終了マーカーがなければ 0 〜 END */
+  ctFrom: number;
+  ctTo: number;
+  /** CTをどこからどこまでで測ったか */
+  ctBasis: 'markers' | 'end' | 'makespan';
   /** リードタイム（投入・排出マーカーがなければ undefined） */
   lt?: number;
   ltDetail?: { inTime: number; outTime: number; stayCycles: number };
@@ -27,13 +32,48 @@ export function calculate(project: Project): CalcResult {
     }
   }
 
-  const sched = schedule(graph, (k) => nodeDuration(graph.nodes.get(k)!.node, project.settings), issues);
+  // CT開始・CT終了マーカー（ループ内なら最初の開始と最後の終了）
+  const markerKeys = (m: 'ctStart' | 'ctEnd') =>
+    [...graph.nodes.entries()].filter(([, n]) => n.node.kind === 'marker' && n.node.marker === m).map(([k]) => k);
+  const fromKeys = markerKeys('ctStart');
+  const toKeys = markerKeys('ctEnd');
+  const placed = (m: 'ctStart' | 'ctEnd') => project.nodes.some((n) => n.kind === 'marker' && n.marker === m);
+  let useMarkers = fromKeys.length > 0 && toKeys.length > 0;
+  if (placed('ctStart') !== placed('ctEnd')) {
+    issues.push({ level: 'warn', message: 'CT開始とCT終了は組で置いてください。今はSTART〜ENDでCTを計算しています' });
+    useMarkers = false;
+  }
+
+  // 終点は一番遅い CT終了。前向き計算のあとでないと分からないので、いったん計算してから決め直す
+  const durOf = (k: string) => nodeDuration(graph.nodes.get(k)!.node, project.settings);
+  let sched = schedule(graph, durOf, []);
+  let range: { from?: string; to?: string } | undefined;
+  if (useMarkers) {
+    const at = new Map(sched.items.map((i) => [i.key, i]));
+    const from = fromKeys.filter((k) => at.has(k)).sort((a, b) => at.get(a)!.start - at.get(b)!.start)[0];
+    const to = toKeys.filter((k) => at.has(k)).sort((a, b) => at.get(b)!.end - at.get(a)!.end)[0];
+    if (from && to) range = { from, to };
+    else useMarkers = false;
+  }
+  sched = schedule(graph, durOf, issues, range);
   const items = sched.items;
 
-  // CT: ENDノードの終了時刻。ENDがなければ全体の終了時刻
+  // CT: CT開始〜CT終了。マーカーがなければ ENDノードの終了時刻（ENDもなければ全体の終了時刻）
   const ends = items.filter((i) => i.kind === 'end');
-  if (ends.length === 0 && project.nodes.length > 0) issues.push({ level: 'warn', message: 'ENDノードがありません。最後に終わる動作までをCTとしています' });
-  const ct = ends.length ? Math.max(...ends.map((i) => i.end)) : sched.makespan;
+  let ctFrom = 0;
+  let ctTo: number;
+  let ctBasis: CalcResult['ctBasis'];
+  if (useMarkers && range) {
+    ctFrom = items.find((i) => i.key === range!.from)!.start;
+    ctTo = items.find((i) => i.key === range!.to)!.end;
+    ctBasis = 'markers';
+    if (ctTo < ctFrom) issues.push({ level: 'warn', message: 'CT終了がCT開始より先に来ています。マーカーの位置を確認してください' });
+  } else {
+    if (ends.length === 0 && project.nodes.length > 0) issues.push({ level: 'warn', message: 'ENDノードがありません。最後に終わる動作までをCTとしています' });
+    ctTo = ends.length ? Math.max(...ends.map((i) => i.end)) : sched.makespan;
+    ctBasis = ends.length ? 'end' : 'makespan';
+  }
+  const ct = Math.max(0, ctTo - ctFrom);
 
   // LT
   let lt: number | undefined;
@@ -71,5 +111,5 @@ export function calculate(project: Project): CalcResult {
   }
 
   const criticalNodeIds = new Set(items.filter((i) => i.critical).map((i) => i.origId));
-  return { items, ct, lt, ltDetail, criticalNodeIds, criticalEdgeIds: sched.criticalEdgeIds, issues };
+  return { items, ct, ctFrom, ctTo, ctBasis, lt, ltDetail, criticalNodeIds, criticalEdgeIds: sched.criticalEdgeIds, issues };
 }

@@ -4,7 +4,7 @@ import { nodeDuration } from '../engine/duration';
 import { motionTime } from '../engine/motion';
 import { nodeUnitId, unitStats } from '../engine/units';
 import type { Project } from '../model/types';
-import { KIND_LABEL, TIMED_KINDS } from '../model/types';
+import { KIND_LABEL, MARKER_LABEL, TIMED_KINDS } from '../model/types';
 import { downloadBlob, safeName } from './download';
 
 const r4 = (x: number) => Math.round(x * 10000) / 10000;
@@ -29,7 +29,7 @@ function timetableRows(p: Project, c: CalcResult) {
     .map((i, k) => ({
       No: k + 1,
       動作: i.label,
-      種類: i.kind === 'marker' ? (i.marker === 'out' ? '排出' : '投入') : KIND_LABEL[i.kind],
+      種類: i.kind === 'marker' ? MARKER_LABEL[i.marker ?? 'in'] : KIND_LABEL[i.kind],
       ユニット: unitOf(i.origId),
       アクチュエーター: i.actuatorId ? acts.get(i.actuatorId) ?? '' : '',
       回目: i.iter.join('-'),
@@ -82,6 +82,7 @@ export function exportExcel(p: Project, c: CalcResult) {
   const summary = [
     ['プロジェクト', p.name],
     ['サイクルタイム[s]', r4(c.ct)],
+    ['CTの区間', c.ctBasis === 'markers' ? `CT開始 ${r4(c.ctFrom)} s → CT終了 ${r4(c.ctTo)} s` : 'START〜END'],
     ['リードタイム[s]', c.lt === undefined ? '（投入/排出マーカーなし）' : r4(c.lt)],
     ['滞在サイクル数', p.settings.stayCycles],
     [],
