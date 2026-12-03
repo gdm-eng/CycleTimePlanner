@@ -8,10 +8,12 @@ interface Prefs {
   invertWheelZoom: boolean;
   /** ユニット構成の表示（カード／表） */
   unitView: 'cards' | 'table';
+  /** 下パネルをたたんでいる */
+  bottomCollapsed: boolean;
 }
 
 function load(): Prefs {
-  const def: Prefs = { invertWheelZoom: true, unitView: 'cards' };
+  const def: Prefs = { invertWheelZoom: true, unitView: 'cards', bottomCollapsed: false };
   try {
     return { ...def, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
   } catch {
