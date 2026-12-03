@@ -110,6 +110,9 @@ h3 { margin: 12px 0 6px; font-size: 13px; display: flex; align-items: center; ga
 .fn-branches .branch { position: absolute; transform: translateX(-50%); color: #94a3b8; white-space: nowrap; }
 .fn-branches .branch.is-sel { color: #0f172a; font-weight: 700; }
 .fn-wait { background: #f5f3ff; border-color: var(--sig); }
+.fn-timer { background: #fffbeb; border-color: #d97706; border-style: dashed; }
+.fn-dwell { font-size: 10.5px; color: #b45309; background: #fef3c7; border-radius: 3px; margin-top: 3px; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dwell-text { color: #b45309; }
 .fn-loop { background: #fffbeb; border-color: #f59e0b; min-width: 140px; }
 .fn-loop-start { border-radius: 14px 14px 4px 4px; }
 .fn-loop-end { border-radius: 4px 4px 14px 14px; }

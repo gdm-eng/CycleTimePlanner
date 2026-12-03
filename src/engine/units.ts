@@ -13,7 +13,9 @@ export interface UnitStats {
   name: string;
   /** 動作・工程・判定のどれかが動いている時間（重なりは1回と数える） */
   busy: number;
-  /** サイクルのうち何も動いていない時間（＝CT − 稼働） */
+  /** 意図的な待ち（動作後待ち・タイマー待ち）のうち、稼働と重ならない時間 */
+  dwell: number;
+  /** サイクルのうち何もしていない時間（＝CT − 稼働 − 意図的な待ち） */
   idle: number;
   /** 稼働 / CT */
   rate: number;
@@ -24,6 +26,8 @@ export interface UnitStats {
   count: number;
   /** 稼働している区間（重なりをまとめたもの） */
   busyIntervals: [number, number][];
+  /** 意図的に待っている区間（稼働と重なる部分を除いたもの） */
+  dwellIntervals: [number, number][];
 }
 
 /** 区間を [lo, hi] に切り詰めて、重なりをまとめる */
@@ -46,40 +50,69 @@ export function unionLength(intervals: [number, number][], lo: number, hi: numbe
   return mergeIntervals(intervals, lo, hi).reduce((t, [a, b]) => t + (b - a), 0);
 }
 
-const BUSY_KINDS = new Set(['action', 'process', 'decision']);
+/** まとめ済みの区間 a から、まとめ済みの区間 b と重なる部分を取り除く */
+export function subtractIntervals(a: [number, number][], b: [number, number][]): [number, number][] {
+  const out: [number, number][] = [];
+  for (const [s0, e0] of a) {
+    let s = s0;
+    for (const [bs, be] of b) {
+      if (be <= s || bs >= e0) continue;
+      if (bs > s) out.push([s, bs]);
+      s = Math.max(s, be);
+      if (s >= e0) break;
+    }
+    if (s < e0) out.push([s, e0]);
+  }
+  return out;
+}
 
-/** ユニットごとの稼働・待ち時間。ユニット未設定の動作があれば最後に「未設定」としてまとめる */
+const BUSY_KINDS = new Set(['action', 'process', 'decision', 'timer']);
+
+/** ユニットごとの稼働・意図的な待ち・待ち時間。ユニット未設定の動作があれば最後に「未設定」としてまとめる */
 export function unitStats(project: Project, calc: CalcResult): UnitStats[] {
   const nodes = new Map(project.nodes.map((n) => [n.id, n]));
-  const groups = new Map<string | null, [number, number][]>();
-  for (const u of project.units) groups.set(u.id, []);
+  const groups = new Map<string | null, { busy: [number, number][]; dwell: [number, number][]; count: number }>();
+  const group = (uid: string | null) => {
+    if (!groups.has(uid)) groups.set(uid, { busy: [], dwell: [], count: 0 });
+    return groups.get(uid)!;
+  };
+  for (const u of project.units) group(u.id);
   for (const it of calc.items) {
     if (!BUSY_KINDS.has(it.kind) || it.end - it.start <= 0) continue;
     const n = nodes.get(it.origId);
     if (!n) continue;
-    const uid = nodeUnitId(n, project) ?? null;
-    if (!groups.has(uid)) groups.set(uid, []);
-    groups.get(uid)!.push([it.start, it.end]);
+    const g = group(nodeUnitId(n, project) ?? null);
+    g.count++;
+    const d = Math.min(it.dwell ?? 0, it.end - it.start);
+    if (it.end - d > it.start) g.busy.push([it.start, it.end - d]);
+    if (d > 0) g.dwell.push([it.end - d, it.end]);
   }
   const ct = calc.ct;
   const out: UnitStats[] = [];
   const push = (uid: string | null, name: string) => {
-    const ivs = groups.get(uid) ?? [];
-    const busyIntervals = mergeIntervals(ivs, 0, ct);
-    const busy = busyIntervals.reduce((t, [a, b]) => t + (b - a), 0);
+    const g = groups.get(uid) ?? { busy: [], dwell: [], count: 0 };
+    const all = [...g.busy, ...g.dwell];
+    const busyIntervals = mergeIntervals(g.busy, 0, ct);
+    const dwellIntervals = subtractIntervals(mergeIntervals(g.dwell, 0, ct), busyIntervals);
+    const len = (ivs: [number, number][]) => ivs.reduce((t, [a, b]) => t + (b - a), 0);
+    const busy = len(busyIntervals);
+    const dwell = len(dwellIntervals);
     out.push({
       unitId: uid,
       name,
       busy,
-      idle: Math.max(0, ct - busy),
+      dwell,
+      idle: Math.max(0, ct - busy - dwell),
       rate: ct > 0 ? busy / ct : 0,
-      first: ivs.length ? Math.min(...ivs.map((i) => i[0])) : undefined,
-      last: ivs.length ? Math.max(...ivs.map((i) => i[1])) : undefined,
-      count: ivs.length,
+      first: all.length ? Math.min(...all.map((i) => i[0])) : undefined,
+      last: all.length ? Math.max(...all.map((i) => i[1])) : undefined,
+      count: g.count,
       busyIntervals,
+      dwellIntervals,
     });
   };
   for (const u of project.units) push(u.id, u.name);
-  if (groups.get(null)?.length) push(null, '（ユニット未設定）');
+  const none = groups.get(null);
+  if (none?.count) push(null, '（ユニット未設定）');
   return out;
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { FlowNode, NodeKind, Project } from '../model/types';
 import { defaultSettings, defaultTiming, zeroElec } from '../model/types';
 import { calculate } from './calculate';
-import { nodeUnitId, unionLength, unitStats } from './units';
+import { nodeDuration } from './duration';
+import { nodeUnitId, subtractIntervals, unionLength, unitStats } from './units';
 
 function node(id: string, kind: NodeKind, sec = 0, extra: Partial<FlowNode> = {}): FlowNode {
   return { id, kind, label: id, position: { x: 0, y: 0 }, timing: { ...defaultTiming(kind), fixed: sec, elecMode: 'none' }, ...extra };
@@ -69,5 +70,50 @@ describe('ユニット', () => {
     // 未割当の動作は最後にまとまる
     expect(s[s.length - 1].unitId).toBeNull();
     expect(s[s.length - 1].busy).toBeCloseTo(0.2);
+  });
+
+  it('区間の引き算', () => {
+    expect(subtractIntervals([[0, 4]], [[1, 2]])).toEqual([[0, 1], [2, 4]]);
+    expect(subtractIntervals([[0, 1], [3, 5]], [[0.5, 4]])).toEqual([[0, 0.5], [4, 5]]);
+    expect(subtractIntervals([[1, 2]], [[0, 3]])).toEqual([]);
+  });
+});
+
+describe('意図的な待ち', () => {
+  it('動作後待ちは動作時間に足され、センサー応答のあとに来る', () => {
+    const n = node('A', 'action', 0.5, { dwell: 0.2, timing: { ...defaultTiming('action'), fixed: 0.5, elecMode: 'custom', elec: { ...zeroElec(), sensor: 0.01 } } });
+    const d = nodeDuration(n, defaultSettings());
+    expect(d.dwell).toBeCloseTo(0.2);
+    expect(d.total).toBeCloseTo(0.71);
+  });
+
+  it('タイマー待ちは全部が待ちで、エレキ時間は足さない', () => {
+    const n = node('T', 'timer', 0.3, { timing: { ...defaultTiming('timer'), fixed: 0.3, elecMode: 'default' } });
+    const d = nodeDuration(n, defaultSettings());
+    expect(d).toMatchObject({ pre: 0, body: 0, post: 0, dwell: 0.3, total: 0.3 });
+  });
+
+  it('ユニットの稼働・意図的な待ち・待ちに分かれる', () => {
+    // 移載：A(1s, 動作後待ち0.5s) → T(タイマー0.5s) → E。供給：F(3s)
+    const e = (s: string, t: string, i: number) => ({ id: `e${i}`, source: s, target: t, kind: 'flow' as const });
+    const p: Project = {
+      ...project(),
+      nodes: [
+        node('S', 'start'),
+        node('A', 'action', 1, { actuatorId: 'aa', dwell: 0.5 }),
+        node('T', 'timer', 0.5, { unitId: 'uT' }),
+        node('F', 'action', 3, { actuatorId: 'af' }),
+        node('E', 'end'),
+      ],
+      edges: [e('S', 'A', 1), e('A', 'T', 2), e('T', 'E', 3), e('S', 'F', 4), e('F', 'E', 5)],
+    };
+    const c = calculate(p);
+    expect(c.ct).toBeCloseTo(3);
+    const trans = unitStats(p, c).find((x) => x.unitId === 'uT')!;
+    expect(trans.busy).toBeCloseTo(1);
+    expect(trans.dwell).toBeCloseTo(1);
+    expect(trans.idle).toBeCloseTo(1);
+    expect(trans.rate).toBeCloseTo(1 / 3);
+    expect(trans.dwellIntervals).toEqual([[1, 2]]);
   });
 });

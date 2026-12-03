@@ -39,6 +39,7 @@ function timetableRows(p: Project, c: CalcResult) {
       '本体[s]': r4(i.body),
       '動作前エレキ[s]': r4(i.pre),
       '動作後エレキ[s]': r4(i.post),
+      '意図的な待ち[s]': r4(i.dwell),
       '余裕[s]': r4(i.float),
       クリティカル: i.critical ? '○' : '',
     }));
@@ -68,6 +69,8 @@ function settingRows(p: Project) {
         エレキ: n.timing.elecMode === 'default' ? '共通' : n.timing.elecMode === 'custom' ? '個別' : 'なし',
         '本体[s]': r4(d.body),
         'エレキ合計[s]': r4(d.pre + d.post),
+        '意図的な待ち[s]': r4(d.dwell),
+        待ちの理由: n.kind === 'action' ? n.dwellReason ?? '' : n.kind === 'timer' ? n.label : '',
         '合計[s]': r4(d.total),
         メモ: n.note ?? '',
       };
@@ -97,6 +100,7 @@ export function exportExcel(p: Project, c: CalcResult) {
     const rows = us.map((u) => ({
       ユニット: u.name,
       '稼働[s]': r4(u.busy),
+      '意図的な待ち[s]': r4(u.dwell),
       '待ち[s]': r4(u.idle),
       '稼働率[%]': r4(u.rate * 100),
       '最初の開始[s]': u.first === undefined ? '' : r4(u.first),

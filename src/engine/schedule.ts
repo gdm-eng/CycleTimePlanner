@@ -17,6 +17,8 @@ export interface ScheduledItem {
   pre: number;
   body: number;
   post: number;
+  /** 意図的な待ち（棒の最後の部分） */
+  dwell: number;
   /** 余裕時間（遅れてもCTが伸びない時間） */
   float: number;
   critical: boolean;
@@ -106,6 +108,7 @@ export function schedule(
       pre: d.pre,
       body: d.body,
       post: d.post,
+      dwell: d.dwell,
       float,
       critical: float < 1e-7,
     };

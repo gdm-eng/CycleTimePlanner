@@ -2,7 +2,7 @@ import { nodeDuration } from '../engine/duration';
 import { motionTime } from '../engine/motion';
 import { nodeUnitId } from '../engine/units';
 import type { ElecTimes, FlowNode, MotionParams } from '../model/types';
-import { KIND_LABEL, TIMED_KINDS } from '../model/types';
+import { KIND_LABEL, TIMED_KINDS, UNIT_KINDS } from '../model/types';
 import { usePrefs } from '../store/uiPrefs';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
@@ -53,7 +53,7 @@ function NodeProps({ node }: { node: FlowNode }) {
             value={node.actuatorId ?? ''}
             onChange={(e) => {
               if (e.target.value === '__new') {
-                // 名前は左のアクチュエーター一覧で変更できる
+                // 名前は下パネルの「ユニット構成」で変更できる
                 updateNode(node.id, { actuatorId: addActuator() });
               } else updateNode(node.id, { actuatorId: e.target.value || undefined });
             }}
@@ -70,12 +70,12 @@ function NodeProps({ node }: { node: FlowNode }) {
       {node.kind === 'action' && (
         <div className="row">
           <span>ユニット</span>
-          <span className={unitId ? '' : 'muted'} title="アクチュエーターのユニットに従います（左のアクチュエーター一覧で変更）">
+          <span className={unitId ? '' : 'muted'} title="アクチュエーターのユニットに従います（下パネルの「ユニット構成」で変更）">
             {unitName ?? '未設定'}<small className="muted">（アクチュエーターから）</small>
           </span>
         </div>
       )}
-      {(node.kind === 'process' || node.kind === 'wait' || node.kind === 'decision') && (
+      {UNIT_KINDS.includes(node.kind) && (
         <label className="row">
           <span>ユニット</span>
           <select className={node.unitId ? '' : 'unset'} value={node.unitId ?? ''} onChange={(e) => updateNode(node.id, { unitId: e.target.value || undefined })}>
@@ -129,15 +129,31 @@ function NodeProps({ node }: { node: FlowNode }) {
           )}
           {(t.mode === 'fixed' || node.kind !== 'action') && (
             <label className="row">
-              <span>{node.kind === 'decision' ? '判定時間' : node.kind === 'wait' ? '確認時間' : '動作時間'}</span>
+              <span>{node.kind === 'decision' ? '判定時間' : node.kind === 'wait' ? '確認時間' : node.kind === 'timer' ? '待ち時間' : '動作時間'}</span>
               <TimeField value={t.fixed} onChange={(v) => updateTiming(node.id, { fixed: v })} />
             </label>
           )}
           {t.mode === 'calc' && node.kind === 'action' && <MotionFields p={t.calc} set={setCalc} unit={unit} />}
+          {node.kind === 'timer' && <p className="hint">硬化待ち・温度安定など、決まった時間だけ待ちます。ユニットの「意図的な待ち」に数えます。</p>}
         </fieldset>
       )}
 
-      {timed && (
+      {node.kind === 'action' && (
+        <fieldset>
+          <legend>動作後の待ち</legend>
+          <label className="row">
+            <span>待ち時間</span>
+            <TimeField value={node.dwell ?? 0} onChange={(v) => updateNode(node.id, { dwell: Math.max(0, v) })} />
+          </label>
+          <label className="row">
+            <span>理由</span>
+            <TextField value={node.dwellReason ?? ''} onChange={(v) => updateNode(node.id, { dwellReason: v })} placeholder="ワーク安定、振動収まりなど" />
+          </label>
+          <p className="hint">動作が終わってから次へ進むまで、わざと待つ時間。タイムチャートではオレンジの斜線で表示し、ユニットの「意図的な待ち」に数えます。</p>
+        </fieldset>
+      )}
+
+      {timed && node.kind !== 'timer' && (
         <fieldset>
           <legend>エレキ時間</legend>
           <div className="seg">
@@ -163,9 +179,14 @@ function NodeProps({ node }: { node: FlowNode }) {
 
       {timed && (
         <div className="summary">
-          <div>動作前エレキ <b>{fmtTime(d.pre, unit)}</b></div>
-          <div>本体 <b>{fmtTime(d.body, unit)}</b></div>
-          <div>動作後エレキ <b>{fmtTime(d.post, unit)}</b></div>
+          {node.kind !== 'timer' && (
+            <>
+              <div>動作前エレキ <b>{fmtTime(d.pre, unit)}</b></div>
+              <div>本体 <b>{fmtTime(d.body, unit)}</b></div>
+              <div>動作後エレキ <b>{fmtTime(d.post, unit)}</b></div>
+            </>
+          )}
+          {d.dwell > 0 && <div className="dwell-text">意図的な待ち <b>{fmtTime(d.dwell, unit)}</b></div>}
           <div className="total">合計 <b>{fmtTime(d.total, unit)}</b></div>
           {d.error && <div className="err">{d.error}</div>}
         </div>

@@ -79,6 +79,7 @@ export function FlowCanvas() {
         data: {
           node: n,
           timeText: fmtTime(d.total, project.settings.displayUnit) + (loops > 1 ? `  ×${loops}` : ''),
+          dwellText: d.dwell > 0 ? fmtTime(d.dwell, project.settings.displayUnit) : undefined,
           critical: calc.criticalNodeIds.has(n.id),
           actuatorName: a?.name,
           actuatorColor: a?.color,

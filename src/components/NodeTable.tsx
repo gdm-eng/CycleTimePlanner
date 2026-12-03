@@ -38,6 +38,7 @@ export function NodeTable() {
             <th>入れ方</th>
             <th>時間 / ストローク・速度・加速度・減速度</th>
             <th>エレキ</th>
+            <th>動作後の待ち</th>
             <th>合計</th>
             <th>回数</th>
             <th>開始</th>
@@ -94,6 +95,7 @@ export function NodeTable() {
                   )}
                 </td>
                 <td>
+                  {n.kind === 'timer' ? <span className="muted">—</span> : <>
                   <select value={n.timing.elecMode} onChange={(e) => {
                     const m = e.target.value as ElecMode;
                     updateTiming(n.id, { elecMode: m, ...(m === 'custom' && n.timing.elecMode === 'default' ? { elec: { ...project.settings.elecDefaults } } : {}) });
@@ -103,6 +105,14 @@ export function NodeTable() {
                     <option value="none">なし</option>
                   </select>
                   <span className="muted small"> {fmtTime(d.pre + d.post, unit)}</span>
+                  </>}
+                </td>
+                <td className="nowrap">
+                  {n.kind === 'action' ? (
+                    <TimeField width={60} value={n.dwell ?? 0} onChange={(v) => updateNode(n.id, { dwell: Math.max(0, v) })} />
+                  ) : n.kind === 'timer' ? (
+                    <span className="dwell-text small">（全体が待ち）</span>
+                  ) : null}
                 </td>
                 <td className="num"><b>{fmtTime(d.total, unit)}</b></td>
                 <td className="num">{s ? `×${s.count}` : '—'}</td>

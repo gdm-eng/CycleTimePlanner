@@ -9,6 +9,8 @@ export interface NodeViewData extends Record<string, unknown> {
   actuatorName?: string;
   actuatorColor?: string;
   hasError: boolean;
+  /** 動作後待ちの時間（表示用） */
+  dwellText?: string;
   pairLabel?: string;
 }
 
@@ -40,10 +42,23 @@ export const ActionNode = memo(({ data, selected }: NodeProps<RFNode>) => {
         {n.timing.mode === 'calc' && n.kind === 'action' ? '⚙ ' : ''}
         {data.timeText}
       </div>
+      {n.kind === 'action' && (n.dwell ?? 0) > 0 && (
+        <div className="fn-dwell" title={n.dwellReason || '動作後の待ち'}>⏱ {n.dwellReason || '動作後待ち'} {data.dwellText}</div>
+      )}
       <Out />
     </div>
   );
 });
+
+export const TimerNode = memo(({ data, selected }: NodeProps<RFNode>) => (
+  <div className={cls(data, selected, 'fn fn-timer')}>
+    <In />
+    <div className="fn-sub">⏱ タイマー待ち</div>
+    <div className="fn-label">{data.node.label}</div>
+    <div className="fn-time">{data.timeText}</div>
+    <Out />
+  </div>
+));
 
 export const DecisionNode = memo(({ data, selected }: NodeProps<RFNode>) => {
   const n = data.node;
@@ -116,6 +131,7 @@ export const nodeTypes = {
   process: ActionNode,
   decision: DecisionNode,
   wait: WaitNode,
+  timer: TimerNode,
   loopStart: LoopNode,
   loopEnd: LoopNode,
   marker: MarkerNode,

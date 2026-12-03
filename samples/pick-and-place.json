@@ -235,7 +235,9 @@
         "mode": "fixed",
         "fixed": 0.2,
         "elecMode": "default"
-      }
+      },
+      "dwell": 0.03,
+      "dwellReason": "振動収まり"
     },
     {
       "id": "L1E",
@@ -329,7 +331,9 @@
           "settle": 0
         },
         "elecMode": "default"
-      }
+      },
+      "dwell": 0.05,
+      "dwellReason": "ワーク着座安定"
     },
     {
       "id": "n10",

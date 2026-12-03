@@ -1,6 +1,6 @@
 import { unitStats } from '../engine/units';
 import type { ActuatorKind } from '../model/types';
-import { ACTUATOR_KIND_LABEL, KIND_LABEL } from '../model/types';
+import { ACTUATOR_KIND_LABEL, KIND_LABEL, UNIT_KINDS } from '../model/types';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
 import { TextField } from './fields';
@@ -16,7 +16,7 @@ export function UnitConfig() {
   const validId = (id?: string) => (id && units.some((u) => u.id === id) ? id : '');
 
   // アクチュエーターを持たない、ユニットを個別に選ぶノード
-  const loose = project.nodes.filter((n) => n.kind === 'process' || n.kind === 'wait' || n.kind === 'decision');
+  const loose = project.nodes.filter((n) => UNIT_KINDS.includes(n.kind));
 
   const UnitSelect = ({ value, onChange }: { value: string; onChange: (id: string | undefined) => void }) => (
     <select className={value ? '' : 'unset'} value={value} onChange={(e) => onChange(e.target.value || undefined)} title="所属ユニットを変更">
@@ -36,7 +36,7 @@ export function UnitConfig() {
     <div className="unit-config">
       <div className="chart-tools">
         <button className="mini" onClick={() => addUnit()}>＋ ユニットを追加</button>
-        <span className="hint">アクチュエーターはタイムチャートの行になります。所属を選ぶと、その動作ノードもそのユニットに入ります。工程・待ち・分岐ノードは個別に選びます。</span>
+        <span className="hint">アクチュエーターはタイムチャートの行になります。所属を選ぶと、その動作ノードもそのユニットに入ります。工程・待ち・分岐・タイマー待ちノードは個別に選びます。</span>
       </div>
       <div className="unit-cards">
         {columns.map((col, i) => {
@@ -67,7 +67,10 @@ export function UnitConfig() {
                 <div className="unit-card-stats">
                   <span className="rate-bar"><i style={{ width: `${Math.min(100, st.rate * 100)}%` }} /></span>
                   稼働率 <b>{(st.rate * 100).toFixed(0)}%</b>
-                  <div className="muted small">稼働 {fmtTime(st.busy, unit)} ／ 待ち {fmtTime(st.idle, unit)}</div>
+                  <div className="muted small">
+                    稼働 {fmtTime(st.busy, unit)}
+                    {st.dwell > 0 && <> ／ <span className="dwell-text">意図的な待ち {fmtTime(st.dwell, unit)}</span></>} ／ 待ち {fmtTime(st.idle, unit)}
+                  </div>
                 </div>
               )}
 

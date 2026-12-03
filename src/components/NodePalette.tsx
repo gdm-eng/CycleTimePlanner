@@ -8,6 +8,7 @@ const ITEMS: { kind: NodeKind; label: string; hint: string }[] = [
   { kind: 'process', label: '▭ 工程', hint: '工程をまとめて時間だけ入れる' },
   { kind: 'decision', label: '◇ 条件分岐', hint: 'OK/NG などで経路が分かれる。計算に使う出口を選ぶ' },
   { kind: 'wait', label: '⏸ インターロック待ち', hint: '他の動作の完了を待つ。横の口に信号線をつなぐ' },
+  { kind: 'timer', label: '⏱ タイマー待ち', hint: '決まった時間だけ待つ（硬化待ち・温度安定など）。動作の直後の安定待ちは、動作ノードの「動作後の待ち」でも入れられる' },
   { kind: 'loopStart', label: '↻ ループ開始', hint: 'ここからループ終了までを n 回繰り返す' },
   { kind: 'loopEnd', label: '↺ ループ終了', hint: 'ループ開始と組にする' },
   { kind: 'marker', label: '⬆ 投入 / ⬇ 排出', hint: 'リードタイムの起点と終点' },

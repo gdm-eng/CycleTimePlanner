@@ -9,6 +9,8 @@ export interface NodeDuration {
   body: number;
   /** 動作後のエレキ時間（センサー応答） */
   post: number;
+  /** 意図的な待ち時間（動作後待ち、またはタイマー待ちノードの時間） */
+  dwell: number;
   total: number;
   /** 計算できなかった理由 */
   error?: string;
@@ -26,7 +28,12 @@ export function effectiveElec(node: FlowNode, settings: ProjectSettings): ElecTi
 }
 
 export function nodeDuration(node: FlowNode, settings: ProjectSettings): NodeDuration {
-  if (!TIMED_KINDS.includes(node.kind)) return { pre: 0, body: 0, post: 0, total: 0 };
+  if (!TIMED_KINDS.includes(node.kind)) return { pre: 0, body: 0, post: 0, dwell: 0, total: 0 };
+  // タイマー待ち：決まった時間だけ待つ。全部が意図的な待ち
+  if (node.kind === 'timer') {
+    const dwell = nz(node.timing.fixed);
+    return { pre: 0, body: 0, post: 0, dwell, total: dwell };
+  }
 
   let body = 0;
   let error: string | undefined;
@@ -43,7 +50,9 @@ export function nodeDuration(node: FlowNode, settings: ProjectSettings): NodeDur
   const e = effectiveElec(node, settings);
   const pre = nz(e.comm) + nz(e.scan) + nz(e.valve) + nz(e.other);
   const post = nz(e.sensor);
-  return { pre, body, post, total: pre + body + post, error };
+  // 動作後待ちは、センサー応答のあとに入れる
+  const dwell = node.kind === 'action' ? nz(node.dwell ?? 0) : 0;
+  return { pre, body, post, dwell, total: pre + body + post + dwell, error };
 }
 
 const nz = (x: number) => (Number.isFinite(x) && x > 0 ? x : 0);

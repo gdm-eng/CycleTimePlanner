@@ -7,6 +7,7 @@ export type NodeKind =
   | 'process'
   | 'decision'
   | 'wait'
+  | 'timer'
   | 'loopStart'
   | 'loopEnd'
   | 'marker';
@@ -71,6 +72,10 @@ export interface FlowNode {
   loopStartId?: string;
   /** marker: 投入 / 排出 */
   marker?: 'in' | 'out';
+  /** action: 動作後の意図的な待ち時間（ワーク安定・振動収まりなど） s */
+  dwell?: number;
+  /** action: 動作後の待ちの理由 */
+  dwellReason?: string;
   /** 工程・待ち・分岐ノードの所属ユニット（動作ノードはアクチュエーターから決まるので使わない） */
   unitId?: string;
   note?: string;
@@ -111,6 +116,7 @@ export const KIND_LABEL: Record<NodeKind, string> = {
   process: '工程',
   decision: '条件分岐',
   wait: 'インターロック待ち',
+  timer: 'タイマー待ち',
   loopStart: 'ループ開始',
   loopEnd: 'ループ終了',
   marker: '投入/排出',
@@ -125,13 +131,16 @@ export const ACTUATOR_KIND_LABEL: Record<ActuatorKind, string> = {
 };
 
 /** 時間を持ちうるノード種別（タイムチャートに表示される） */
-export const TIMED_KINDS: NodeKind[] = ['action', 'process', 'decision', 'wait'];
+export const TIMED_KINDS: NodeKind[] = ['action', 'process', 'decision', 'wait', 'timer'];
+
+/** ユニットを個別に選ぶノード（動作ノードはアクチュエーターのユニットに従う） */
+export const UNIT_KINDS: NodeKind[] = ['process', 'wait', 'decision', 'timer'];
 
 export const zeroElec = (): ElecTimes => ({ comm: 0, scan: 0, valve: 0, sensor: 0, other: 0 });
 
 export const defaultTiming = (kind: NodeKind): Timing => ({
   mode: 'fixed',
-  fixed: kind === 'action' ? 0.5 : kind === 'process' ? 1 : 0,
+  fixed: kind === 'action' ? 0.5 : kind === 'process' ? 1 : kind === 'timer' ? 0.1 : 0,
   calc: { stroke: 100, vmax: 500, accel: 5000, decel: 5000, settle: 0 },
   elecMode: kind === 'action' ? 'default' : 'none',
   elec: zeroElec(),

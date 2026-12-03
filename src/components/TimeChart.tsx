@@ -14,6 +14,8 @@ const BAR_H = 18;
 const PAD_R = 60;
 const UNIT_H = 32;
 const CRIT = '#dc2626';
+/** 意図的な待ち（動作後待ち・タイマー待ち）の色 */
+export const DWELL = '#d97706';
 
 interface Row {
   id: string;
@@ -69,7 +71,7 @@ export function TimeChart() {
     for (const i of calc.items) {
       const timed = i.end - i.start > 0;
       const unassigned = i.kind === 'action' && (!i.actuatorId || !project.actuators.some((a) => a.id === i.actuatorId));
-      if (unassigned || (timed && (i.kind === 'process' || i.kind === 'decision' || i.kind === 'wait'))) {
+      if (unassigned || (timed && (i.kind === 'process' || i.kind === 'decision' || i.kind === 'wait' || i.kind === 'timer'))) {
         if (!others.has(i.origId)) others.set(i.origId, []);
         others.get(i.origId)!.push(i);
       }
@@ -80,7 +82,7 @@ export function TimeChart() {
         id,
         label: its[0].label,
         sub: k === 'action' ? '未割当' : KIND_LABEL[k],
-        color: k === 'process' ? '#64748b' : k === 'decision' ? '#0f766e' : k === 'wait' ? '#7c3aed' : '#94a3b8',
+        color: k === 'process' ? '#64748b' : k === 'decision' ? '#0f766e' : k === 'wait' ? '#7c3aed' : k === 'timer' ? DWELL : '#94a3b8',
         items: its,
         unitId: nodes.has(id) ? nodeUnitId(nodes.get(id)!, project) ?? null : null,
       });
@@ -102,7 +104,7 @@ export function TimeChart() {
     for (const g of groups) {
       const rs = rows.filter((r) => r.unitId === g);
       if (rs.length === 0) continue;
-      const st = stats.find((x) => x.unitId === g) ?? { unitId: null, name: '（ユニット未設定）', busy: 0, idle: calc.ct, rate: 0, count: 0, busyIntervals: [] };
+      const st = stats.find((x) => x.unitId === g) ?? { unitId: null, name: '（ユニット未設定）', busy: 0, dwell: 0, idle: calc.ct, rate: 0, count: 0, busyIntervals: [], dwellIntervals: [] };
       lines.push({ kind: 'unit', y: yy, stats: st });
       yy += UNIT_H;
       rs.forEach(pushRow);
@@ -138,7 +140,7 @@ export function TimeChart() {
             <input type="checkbox" checked={groupByUnit} onChange={(e) => setGroupByUnit(e.target.checked)} /> ユニットでまとめる
           </label>
         )}
-        <span className="hint">棒をクリックするとフローのノードを選択。薄い斜線＝エレキ時間、点線＝余裕時間</span>
+        <span className="hint">棒をクリックするとフローのノードを選択。薄い斜線＝エレキ時間、オレンジの斜線＝意図的な待ち、点線＝余裕時間</span>
       </div>
       <div className="chart-scroll" ref={wrapRef} onScroll={(e) => setScrollX((e.target as HTMLDivElement).scrollLeft)}>
         {rows.length === 0 ? (
@@ -149,6 +151,10 @@ export function TimeChart() {
               <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                 <rect width="5" height="5" fill="#fff" />
                 <line x1="0" y1="0" x2="0" y2="5" stroke="#94a3b8" strokeWidth="2" />
+              </pattern>
+              <pattern id="dwellHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                <rect width="6" height="6" fill="#fef3c7" />
+                <line x1="0" y1="0" x2="0" y2="6" stroke={DWELL} strokeWidth="2.5" />
               </pattern>
             </defs>
             <rect width={W} height={H} fill="#fff" />
@@ -180,12 +186,17 @@ export function TimeChart() {
                     <rect x={0} y={ln.y} width={W} height={UNIT_H} fill="#eef2ff" />
                     <line x1={0} x2={W} y1={ln.y} y2={ln.y} stroke="#c7d2fe" />
                     <text x={LABEL_W + 6} y={ln.y + 12} fontSize={10} fill="#3730a3">
-                      {`稼働 ${fmtTime(st.busy, unit)}　待ち ${fmtTime(st.idle, unit)}　稼働率 ${(st.rate * 100).toFixed(0)}%`}
+                      {`稼働 ${fmtTime(st.busy, unit)}　${st.dwell > 0 ? `意図的な待ち ${fmtTime(st.dwell, unit)}　` : ''}待ち ${fmtTime(st.idle, unit)}　稼働率 ${(st.rate * 100).toFixed(0)}%`}
                     </text>
                     <rect x={x(0)} y={ln.y + 17} width={calc.ct * scale} height={8} fill="#e0e7ff" />
                     {st.busyIntervals.map(([a, b], k) => (
                       <rect key={k} x={x(a)} y={ln.y + 17} width={Math.max(1, (b - a) * scale)} height={8} fill="#6366f1">
                         <title>{`${st.name} 稼働 ${fmtTime(a, unit)} → ${fmtTime(b, unit)}`}</title>
+                      </rect>
+                    ))}
+                    {st.dwellIntervals.map(([a, b], k) => (
+                      <rect key={`d${k}`} x={x(a)} y={ln.y + 17} width={Math.max(1, (b - a) * scale)} height={8} fill={DWELL}>
+                        <title>{`${st.name} 意図的な待ち ${fmtTime(a, unit)} → ${fmtTime(b, unit)}`}</title>
                       </rect>
                     ))}
                   </g>
@@ -203,10 +214,12 @@ export function TimeChart() {
                     const sel = it.origId === selectedId;
                     const xs = x(it.start);
                     const wPre = it.pre * scale;
-                    const wBody = Math.max(1, it.body * scale);
+                    const isTimer = it.kind === 'timer';
+                    const wBody = isTimer ? 0 : Math.max(1, it.body * scale);
                     const wPost = it.post * scale;
-                    const wAll = wPre + wBody + wPost;
-                    const tip = `${it.label}${it.iter.length ? `（${it.iter.join('-')}回目）` : ''}\n開始 ${fmtTime(it.start, unit)} → 終了 ${fmtTime(it.end, unit)}\n本体 ${fmtTime(it.body, unit)} / エレキ ${fmtTime(it.pre + it.post, unit)}\n余裕 ${fmtTime(it.float, unit)}${it.critical ? '（クリティカル）' : ''}`;
+                    const wDwell = Math.max(isTimer ? 1 : 0, it.dwell * scale);
+                    const wAll = wPre + wBody + wPost + wDwell;
+                    const tip = `${it.label}${it.iter.length ? `（${it.iter.join('-')}回目）` : ''}\n開始 ${fmtTime(it.start, unit)} → 終了 ${fmtTime(it.end, unit)}\n${isTimer ? '' : `本体 ${fmtTime(it.body, unit)} / エレキ ${fmtTime(it.pre + it.post, unit)}\n`}${it.dwell > 0 ? `意図的な待ち ${fmtTime(it.dwell, unit)}\n` : ''}余裕 ${fmtTime(it.float, unit)}${it.critical ? '（クリティカル）' : ''}`;
                     return (
                       <g key={it.key} onClick={() => select(it.origId)} style={{ cursor: 'pointer' }}>
                         <title>{tip}</title>
@@ -217,8 +230,9 @@ export function TimeChart() {
                           </g>
                         )}
                         {wPre > 0 && <rect x={xs} y={yb} width={wPre} height={BAR_H} fill="url(#hatch)" />}
-                        <rect x={xs + wPre} y={yb} width={wBody} height={BAR_H} fill={r.color} opacity={it.kind === 'wait' ? 0.5 : 0.9} />
+                        {wBody > 0 && <rect x={xs + wPre} y={yb} width={wBody} height={BAR_H} fill={r.color} opacity={it.kind === 'wait' ? 0.5 : 0.9} />}
                         {wPost > 0 && <rect x={xs + wPre + wBody} y={yb} width={wPost} height={BAR_H} fill="url(#hatch)" />}
+                        {wDwell > 0 && <rect x={xs + wPre + wBody + wPost} y={yb} width={wDwell} height={BAR_H} fill="url(#dwellHatch)" />}
                         <rect
                           x={xs}
                           y={yb}
@@ -229,7 +243,7 @@ export function TimeChart() {
                           strokeWidth={sel ? 2.5 : it.critical ? 2 : 0.6}
                         />
                         {wAll > it.label.length * 11 + 8 && (
-                          <text x={xs + wPre + 4} y={yb + BAR_H / 2 + 4} fontSize={11} fill="#fff" pointerEvents="none">{it.label}</text>
+                          <text x={xs + wPre + 4} y={yb + BAR_H / 2 + 4} fontSize={11} fill={isTimer ? '#78350f' : '#fff'} pointerEvents="none">{it.label}</text>
                         )}
                       </g>
                     );
