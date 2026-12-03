@@ -658,7 +658,7 @@
   ],
   "settings": {
     "elecDefaults": {
-      "pre": 0.035,
+      "pre": 0.01,
       "post": 0.01
     },
     "stayCycles": 1,
