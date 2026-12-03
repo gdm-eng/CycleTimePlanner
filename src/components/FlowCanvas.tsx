@@ -21,6 +21,10 @@ import { registerFlowExporter } from '../io/exportImage';
 import { usePrefs } from '../store/uiPrefs';
 import { nodeUnitId } from '../engine/units';
 import { FlowFinder } from './FlowFinder';
+import { proximityCandidate, type Box, type ConnectCandidate } from '../engine/connect';
+
+/** ノードを近づけてつなぐ距離（中心どうし、フロー座標） */
+const PROXIMITY = 130;
 
 export const DND_TYPE = 'application/x-timechart-node';
 
@@ -194,6 +198,40 @@ export function FlowCanvas() {
     [addEdge],
   );
 
+  // ── 近づけてつなぐ ──
+  const [tempEdge, setTempEdge] = useState<ConnectCandidate | null>(null);
+  const boxesNow = useCallback(() => {
+    const m = new Map<string, Box>();
+    for (const n of rf.getNodes()) m.set(n.id, { x: n.position.x, y: n.position.y, w: n.measured?.width ?? 160, h: n.measured?.height ?? 59 });
+    return m;
+  }, [rf]);
+  const onNodeDrag = useCallback(
+    (_: unknown, node: RFNode, dragged: RFNode[]) => {
+      const p = useStore.getState().project;
+      if (dragged.length !== 1) {
+        setTempEdge(null);
+        return;
+      }
+      const boxes = boxesNow();
+      boxes.set(node.id, { x: node.position.x, y: node.position.y, w: node.measured?.width ?? 160, h: node.measured?.height ?? 59 });
+      setTempEdge(proximityCandidate(p, node.id, boxes, PROXIMITY));
+    },
+    [boxesNow],
+  );
+
+  const onNodeDragStop = useCallback(
+    (_: unknown, __: RFNode, dragged: RFNode[]) => {
+      const moves = dragged.map((n) => ({
+        id: n.id,
+        position: n.measured?.width && n.measured?.height ? snapPosition(n.position, n.measured.width, n.measured.height) : n.position,
+      }));
+      moveNodes(moves);
+      if (tempEdge) addEdge({ source: tempEdge.source, target: tempEdge.target, sourceHandle: tempEdge.sourceHandle, targetHandle: null, kind: 'flow' });
+      setTempEdge(null);
+    },
+    [tempEdge, moveNodes, addEdge],
+  );
+
   const onDrop = useCallback(
     (ev: DragEvent) => {
       ev.preventDefault();
@@ -204,6 +242,26 @@ export function FlowCanvas() {
     },
     [rf, addNode],
   );
+
+  // 表示用の矢印：近づけたときの下書きの矢印を足す
+  const shownEdges = useMemo<Edge[]>(() => {
+    let es = edges;
+    if (tempEdge)
+      es = [
+        ...es,
+        {
+          id: '__proximity',
+          source: tempEdge.source,
+          target: tempEdge.target,
+          sourceHandle: tempEdge.sourceHandle ?? undefined,
+          type: 'smoothstep',
+          selectable: false,
+          style: { stroke: '#2563eb', strokeWidth: 2, strokeDasharray: '6 4' },
+          markerEnd: { type: MarkerType.ArrowClosed, color: '#2563eb' },
+        },
+      ];
+    return es;
+  }, [edges, tempEdge]);
 
   useEffect(() => registerFlowExporter(() => rf.getNodes()), [rf]);
 
@@ -243,20 +301,14 @@ export function FlowCanvas() {
     <div ref={wrapRef} className="flow-wrap" onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }} onDrop={onDrop}>
       <ReactFlow<RFNode, Edge>
         nodes={nodes}
-        edges={edges}
+        edges={shownEdges}
         nodeTypes={nodeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onSelectionChange={onSelectionChange}
-        onNodeDragStop={(_, __, dragged) =>
-          moveNodes(
-            dragged.map((n) => ({
-              id: n.id,
-              position: n.measured?.width && n.measured?.height ? snapPosition(n.position, n.measured.width, n.measured.height) : n.position,
-            })),
-          )
-        }
+        onNodeDrag={onNodeDrag}
+        onNodeDragStop={onNodeDragStop}
         onPaneClick={() => select(null)}
         deleteKeyCode={['Delete', 'Backspace']}
         fitView
