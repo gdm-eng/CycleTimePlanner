@@ -77,7 +77,7 @@ export default function App() {
         <div className="bottom">
           <div className="tabs">
             <button className={tab === 'units' ? 'on' : ''} onClick={() => setTab('units')}>ユニット構成</button>
-            <button className={tab === 'table' ? 'on' : ''} onClick={() => setTab('table')}>一覧表</button>
+            <button className={tab === 'table' ? 'on' : ''} onClick={() => setTab('table')}>動作一覧表</button>
             <button className={tab === 'chart' ? 'on' : ''} onClick={() => setTab('chart')}>タイムチャート</button>
           </div>
           <div className="tab-body">{tab === 'units' ? <UnitConfig /> : tab === 'table' ? <NodeTable /> : <TimeChart />}</div>

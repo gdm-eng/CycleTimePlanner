@@ -58,7 +58,7 @@ function NodeProps({ node }: { node: FlowNode }) {
       </label>
 
       {node.kind === 'action' && (
-        <ActuatorPicker key={`${node.id}:${node.actuatorId ?? ''}`} actuatorId={node.actuatorId} onChange={(id) => updateNode(node.id, { actuatorId: id })} />
+        <ActuatorPicker actuatorId={node.actuatorId} onChange={(id) => updateNode(node.id, { actuatorId: id })} />
       )}
 
       {UNIT_KINDS.includes(node.kind) && (
