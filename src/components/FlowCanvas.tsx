@@ -22,6 +22,39 @@ import { usePrefs } from '../store/uiPrefs';
 
 export const DND_TYPE = 'application/x-timechart-node';
 
+/**
+ * スナップ間隔。標準ノード（約160×60）の半分よりやや大きい。
+ * ノードの左上ではなく「中心」を格子に合わせるので、幅の違うノード（START、投入など）も縦一列にそろう。
+ */
+export const GRID_X = 90;
+export const GRID_Y = 35;
+const DOT = 1.6;
+
+/** 置いたばかりでまだ大きさが測れていないときの見込みの大きさ */
+const EST_SIZE: Partial<Record<NodeKind, [number, number]>> = {
+  start: [110, 30],
+  end: [110, 30],
+  marker: [90, 30],
+  loopStart: [140, 32],
+  loopEnd: [140, 46],
+  decision: [160, 81],
+  process: [160, 63],
+};
+
+/** 中心を格子に合わせた左上の座標 */
+export function snapPosition(pos: { x: number; y: number }, w: number, h: number) {
+  return {
+    x: Math.round((pos.x + w / 2) / GRID_X) * GRID_X - w / 2,
+    y: Math.round((pos.y + h / 2) / GRID_Y) * GRID_Y - h / 2,
+  };
+}
+
+/** 中心を指定して置くときの左上の座標（格子に合わせる） */
+export function placeAtCenter(kind: NodeKind, center: { x: number; y: number }) {
+  const [w, h] = EST_SIZE[kind] ?? [160, 59];
+  return snapPosition({ x: center.x - w / 2, y: center.y - h / 2 }, w, h);
+}
+
 export function FlowCanvas() {
   const project = useStore((s) => s.project);
   const selectedId = useStore((s) => s.selectedId);
@@ -98,7 +131,13 @@ export function FlowCanvas() {
 
   const onNodesChange: OnNodesChange<RFNode> = useCallback(
     (changes) => {
-      setNodes((ns) => changes.applyTo(ns));
+      const moved = new Set(changes.getByType('position').filter((c) => c.position).map((c) => c.id));
+      setNodes((ns) =>
+        changes.applyTo(ns).map((n) => {
+          if (!moved.has(n.id) || !n.measured?.width || !n.measured?.height) return n;
+          return { ...n, position: snapPosition(n.position, n.measured.width, n.measured.height) };
+        }),
+      );
       const removed = changes.getByType('remove').map((c) => c.id);
       if (removed.length) removeNodes(removed);
       const sel = changes.getByType('select');
@@ -138,7 +177,7 @@ export function FlowCanvas() {
       const kind = ev.dataTransfer.getData(DND_TYPE) as NodeKind;
       if (!kind) return;
       const pos = rf.screenToFlowPosition({ x: ev.clientX, y: ev.clientY });
-      addNode(kind, { x: pos.x - 80, y: pos.y - 25 });
+      addNode(kind, placeAtCenter(kind, pos));
     },
     [rf, addNode],
   );
@@ -186,11 +225,16 @@ export function FlowCanvas() {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
-        onNodeDragStop={(_, __, dragged) => moveNodes(dragged.map((n) => ({ id: n.id, position: n.position })))}
+        onNodeDragStop={(_, __, dragged) =>
+          moveNodes(
+            dragged.map((n) => ({
+              id: n.id,
+              position: n.measured?.width && n.measured?.height ? snapPosition(n.position, n.measured.width, n.measured.height) : n.position,
+            })),
+          )
+        }
         onPaneClick={() => select(null)}
         deleteKeyCode={['Delete', 'Backspace']}
-        snapToGrid
-        snapGrid={[10, 10]}
         fitView
         fitViewOptions={{ maxZoom: 1, padding: 0.1 }}
         forceColorMode="light"
@@ -198,7 +242,8 @@ export function FlowCanvas() {
         maxZoom={2}
         proOptions={{ hideAttribution: false }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} />
+        {/* 点がちょうどスナップ位置（ノードの中心が来る所）に並ぶようにずらす */}
+        <Background variant={BackgroundVariant.Dots} gap={[GRID_X, GRID_Y]} size={DOT} offset={[DOT / 2 - GRID_X / 2, DOT / 2 - GRID_Y / 2]} />
         <Controls />
         <MiniMap pannable zoomable nodeColor={(n) => ((n.data as RFNode['data']).critical ? '#fca5a5' : '#cbd5e1')} />
       </ReactFlow>

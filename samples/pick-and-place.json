@@ -65,8 +65,8 @@
       "kind": "start",
       "label": "START",
       "position": {
-        "x": 330,
-        "y": 0
+        "x": 305,
+        "y": 20
       },
       "timing": {
         "mode": "fixed",
@@ -80,8 +80,8 @@
       "marker": "in",
       "label": "投入",
       "position": {
-        "x": 365,
-        "y": 70
+        "x": 315,
+        "y": 90
       },
       "timing": {
         "mode": "fixed",
@@ -95,8 +95,8 @@
       "label": "供給 前進",
       "actuatorId": "a_feed",
       "position": {
-        "x": 320,
-        "y": 140
+        "x": 280,
+        "y": 180.5
       },
       "timing": {
         "mode": "fixed",
@@ -111,7 +111,7 @@
       "actuatorId": "a_z",
       "position": {
         "x": 100,
-        "y": 240
+        "y": 285.5
       },
       "timing": {
         "mode": "calc",
@@ -133,7 +133,7 @@
       "actuatorId": "a_vac",
       "position": {
         "x": 100,
-        "y": 330
+        "y": 390.5
       },
       "timing": {
         "mode": "fixed",
@@ -148,7 +148,7 @@
       "actuatorId": "a_z",
       "position": {
         "x": 100,
-        "y": 420
+        "y": 495.5
       },
       "timing": {
         "mode": "calc",
@@ -170,7 +170,7 @@
       "actuatorId": "a_x",
       "position": {
         "x": 100,
-        "y": 510
+        "y": 600.5
       },
       "timing": {
         "mode": "calc",
@@ -192,7 +192,7 @@
       "loopCount": 3,
       "position": {
         "x": 110,
-        "y": 600
+        "y": 684
       },
       "timing": {
         "mode": "fixed",
@@ -207,7 +207,7 @@
       "actuatorId": "a_cam",
       "position": {
         "x": 100,
-        "y": 670
+        "y": 775.5
       },
       "timing": {
         "mode": "fixed",
@@ -229,7 +229,7 @@
       "actuatorId": "a_rot",
       "position": {
         "x": 100,
-        "y": 760
+        "y": 880.5
       },
       "timing": {
         "mode": "fixed",
@@ -244,7 +244,7 @@
       "loopStartId": "L1",
       "position": {
         "x": 110,
-        "y": 850
+        "y": 992
       },
       "timing": {
         "mode": "fixed",
@@ -263,7 +263,7 @@
       "selectedBranch": "OK",
       "position": {
         "x": 100,
-        "y": 930
+        "y": 1079.5
       },
       "timing": {
         "mode": "fixed",
@@ -278,8 +278,8 @@
       "label": "X 移動（排出位置）",
       "actuatorId": "a_x",
       "position": {
-        "x": 0,
-        "y": 1040
+        "x": 100,
+        "y": 1195.5
       },
       "timing": {
         "mode": "calc",
@@ -299,8 +299,8 @@
       "kind": "process",
       "label": "NG品 排出",
       "position": {
-        "x": 260,
-        "y": 1040
+        "x": 280,
+        "y": 1193.5
       },
       "timing": {
         "mode": "fixed",
@@ -315,8 +315,8 @@
       "label": "Z 下降（置き）",
       "actuatorId": "a_z",
       "position": {
-        "x": 0,
-        "y": 1130
+        "x": 100,
+        "y": 1300.5
       },
       "timing": {
         "mode": "calc",
@@ -337,8 +337,8 @@
       "label": "吸着 OFF",
       "actuatorId": "a_vac",
       "position": {
-        "x": 0,
-        "y": 1220
+        "x": 100,
+        "y": 1405.5
       },
       "timing": {
         "mode": "fixed",
@@ -352,8 +352,8 @@
       "marker": "out",
       "label": "排出",
       "position": {
-        "x": 45,
-        "y": 1310
+        "x": 135,
+        "y": 1490
       },
       "timing": {
         "mode": "fixed",
@@ -367,8 +367,8 @@
       "label": "Z 上昇（置き）",
       "actuatorId": "a_z",
       "position": {
-        "x": 0,
-        "y": 1380
+        "x": 100,
+        "y": 1545.5
       },
       "timing": {
         "mode": "calc",
@@ -389,8 +389,8 @@
       "label": "X 戻り（原点）",
       "actuatorId": "a_x",
       "position": {
-        "x": 0,
-        "y": 1470
+        "x": 100,
+        "y": 1650.5
       },
       "timing": {
         "mode": "calc",
@@ -410,8 +410,8 @@
       "kind": "wait",
       "label": "取出し完了待ち",
       "position": {
-        "x": 520,
-        "y": 420
+        "x": 460,
+        "y": 285.5
       },
       "timing": {
         "mode": "fixed",
@@ -426,8 +426,8 @@
       "label": "供給 後退",
       "actuatorId": "a_feed",
       "position": {
-        "x": 520,
-        "y": 510
+        "x": 460,
+        "y": 390.5
       },
       "timing": {
         "mode": "fixed",
@@ -440,8 +440,8 @@
       "kind": "process",
       "label": "次ワーク搬入（コンベア）",
       "position": {
-        "x": 520,
-        "y": 600
+        "x": 460,
+        "y": 493.5
       },
       "timing": {
         "mode": "fixed",
@@ -455,8 +455,8 @@
       "kind": "end",
       "label": "END",
       "position": {
-        "x": 330,
-        "y": 1580
+        "x": 305,
+        "y": 1770
       },
       "timing": {
         "mode": "fixed",

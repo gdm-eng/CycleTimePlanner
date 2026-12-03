@@ -1,7 +1,7 @@
 import { useReactFlow } from '@xyflow/react';
 import type { NodeKind } from '../model/types';
 import { useStore } from '../store/projectStore';
-import { DND_TYPE } from './FlowCanvas';
+import { DND_TYPE, placeAtCenter } from './FlowCanvas';
 
 const ITEMS: { kind: NodeKind; label: string; hint: string }[] = [
   { kind: 'action', label: '▭ 動作', hint: 'アクチュエータの1動作（シリンダ前進、サーボ移動など）' },
@@ -22,7 +22,7 @@ export function NodePalette() {
   const addAtCenter = (kind: NodeKind) => {
     const el = document.querySelector('.flow-wrap')?.getBoundingClientRect();
     const p = el ? rf.screenToFlowPosition({ x: el.left + el.width / 2, y: el.top + el.height / 2 }) : { x: 0, y: 0 };
-    addNode(kind, { x: p.x - 80, y: p.y - 25 });
+    addNode(kind, placeAtCenter(kind, p));
   };
 
   return (
