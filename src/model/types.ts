@@ -166,7 +166,7 @@ export const defaultTiming = (kind: NodeKind): Timing => ({
 });
 
 export const defaultSettings = (): ProjectSettings => ({
-  elecDefaults: { pre: 0.035, post: 0.01 },
+  elecDefaults: { pre: 0.01, post: 0.01 },
   stayCycles: 1,
   displayUnit: 's',
 });
