@@ -1,11 +1,12 @@
-import { nodeDuration } from '../engine/duration';
+import { durationIn } from '../engine/duration';
 import { motionTime } from '../engine/motion';
 import { nodeUnitId } from '../engine/units';
-import type { ElecTimes, FlowNode, MotionParams, MarkerType } from '../model/types';
+import type { ElecTimes, FlowNode, MotionParams, MarkerType, Timing } from '../model/types';
 import { KIND_LABEL, TIMED_KINDS, UNIT_KINDS } from '../model/types';
 import { usePrefs } from '../store/uiPrefs';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
+import { BulkPanel } from './BulkPanel';
 import { NumField, TextField, TimeField } from './fields';
 
 const ELEC_LABELS: [keyof ElecTimes, string, string][] = [
@@ -14,6 +15,12 @@ const ELEC_LABELS: [keyof ElecTimes, string, string][] = [
 ];
 
 export function PropertyPanel() {
+  const selectedIds = useStore((s) => s.selectedIds);
+  if (selectedIds.length > 1) return <BulkPanel ids={selectedIds} />;
+  return <SinglePanel />;
+}
+
+function SinglePanel() {
   const selectedId = useStore((s) => s.selectedId);
   const node = useStore((s) => s.project.nodes.find((n) => n.id === s.selectedId));
   if (!selectedId || !node) return <ProjectSettingsPanel />;
@@ -25,13 +32,22 @@ function NodeProps({ node }: { node: FlowNode }) {
   const { updateNode, updateTiming, addActuator, removeNodes } = useStore.getState();
   const calc = useCalc();
   const unit = project.settings.displayUnit;
-  const d = nodeDuration(node, project.settings);
+  const d = durationIn(node, project);
   const occurrences = calc.items.filter((i) => i.origId === node.id);
   const t = node.timing;
   const timed = TIMED_KINDS.includes(node.kind);
   const unitId = nodeUnitId(node, project);
   const unitName = project.units.find((u) => u.id === unitId)?.name;
 
+  const actuator = node.actuatorId ? project.actuators.find((a) => a.id === node.actuatorId) : undefined;
+  const axis = node.kind === 'action' && !!node.useAxis && !!actuator?.timing;
+  // 軸の標準値から個別に切り替えるときは、軸の値を写してから変える
+  const setOwn = (mode: 'fixed' | 'calc') =>
+    axis && actuator?.timing
+      ? updateNode(node.id, { useAxis: false, timing: { ...actuator.timing, mode } })
+      : node.useAxis
+        ? updateNode(node.id, { useAxis: false, timing: { ...t, mode } })
+        : updateTiming(node.id, { mode });
   const setCalc = (patch: Partial<MotionParams>) => updateTiming(node.id, { calc: { ...t.calc, ...patch } });
   const setElec = (patch: Partial<ElecTimes>) => updateTiming(node.id, { elec: { ...t.elec, ...patch } });
 
@@ -122,17 +138,30 @@ function NodeProps({ node }: { node: FlowNode }) {
           <legend>時間</legend>
           {node.kind === 'action' && (
             <div className="seg">
-              <button className={t.mode === 'fixed' ? 'on' : ''} onClick={() => updateTiming(node.id, { mode: 'fixed' })}>固定値</button>
-              <button className={t.mode === 'calc' ? 'on' : ''} onClick={() => updateTiming(node.id, { mode: 'calc' })}>ストロークから計算</button>
+              <button
+                className={axis ? 'on' : ''}
+                disabled={!actuator}
+                title={actuator ? `「${actuator.name}」の標準値を使う` : 'アクチュエーターを選ぶと使えます'}
+                onClick={() => updateNode(node.id, { useAxis: true })}
+              >
+                軸の標準値
+              </button>
+              <button className={!axis && t.mode === 'fixed' ? 'on' : ''} onClick={() => setOwn('fixed')}>固定値</button>
+              <button className={!axis && t.mode === 'calc' ? 'on' : ''} onClick={() => setOwn('calc')}>ストロークから計算</button>
             </div>
           )}
-          {(t.mode === 'fixed' || node.kind !== 'action') && (
+          {axis && actuator && (
+            <p className="hint">
+              「{actuator.name}」の標準値（{timingSummary(actuator.timing!, unit)}）を使います。標準値は下パネルの「ユニット構成」で変えられます。
+            </p>
+          )}
+          {!axis && (t.mode === 'fixed' || node.kind !== 'action') && (
             <label className="row">
               <span>{node.kind === 'decision' ? '判定時間' : node.kind === 'wait' ? '確認時間' : node.kind === 'timer' ? '待ち時間' : '動作時間'}</span>
               <TimeField value={t.fixed} onChange={(v) => updateTiming(node.id, { fixed: v })} />
             </label>
           )}
-          {t.mode === 'calc' && node.kind === 'action' && <MotionFields p={t.calc} set={setCalc} unit={unit} />}
+          {!axis && t.mode === 'calc' && node.kind === 'action' && <MotionFields p={t.calc} set={setCalc} unit={unit} />}
           {node.kind === 'timer' && <p className="hint">硬化待ち・温度安定など、決まった時間だけ待ちます。ユニットの「意図的な待ち」に数えます。</p>}
         </fieldset>
       )}
@@ -152,7 +181,7 @@ function NodeProps({ node }: { node: FlowNode }) {
         </fieldset>
       )}
 
-      {timed && node.kind !== 'timer' && (
+      {timed && node.kind !== 'timer' && !axis && (
         <fieldset>
           <legend>エレキ時間</legend>
           <div className="seg">
@@ -318,4 +347,11 @@ function ViewPrefs() {
       </label>
     </fieldset>
   );
+}
+
+/** 時間の設定を1行で表す（例：「ストローク 60 mm・400 mm/s・0.4 G」「0.300 s」） */
+export function timingSummary(t: Timing, unit: 's' | 'ms') {
+  const body = t.mode === 'calc' ? `${t.calc.stroke} mm・${t.calc.vmax} mm/s・${t.calc.accel} G` : fmtTime(t.fixed, unit);
+  const elec = t.elecMode === 'default' ? '・エレキ共通' : t.elecMode === 'custom' ? '・エレキ個別' : '';
+  return body + elec;
 }

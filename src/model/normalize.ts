@@ -41,7 +41,14 @@ export function normalizeProject(raw: unknown): Project {
     name: p.name ?? base.name,
     units: p.units ?? [],
     // 以前の「サーボ」は「電動シリンダー」に引き継ぐ
-    actuators: (p.actuators ?? []).map((a) => ((a.kind as string) === 'servo' ? { ...a, kind: 'electric' as const } : a)),
+    actuators: (p.actuators ?? []).map((a) => {
+      const t = defaultTiming('action');
+      return {
+        ...a,
+        kind: (a.kind as string) === 'servo' ? ('electric' as const) : a.kind,
+        timing: { ...t, ...a.timing, calc: normalizeMotion(a.timing?.calc, t.calc), elec: normalizeElec(a.timing?.elec, t.elec) },
+      };
+    }),
     nodes: p.nodes.map((n) => {
       const t = defaultTiming(n.kind);
       return {

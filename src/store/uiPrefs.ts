@@ -6,10 +6,12 @@ const KEY = 'timechart-tool:prefs';
 interface Prefs {
   /** ホイールを手前に回すと拡大（既定の逆） */
   invertWheelZoom: boolean;
+  /** ユニット構成の表示（カード／表） */
+  unitView: 'cards' | 'table';
 }
 
 function load(): Prefs {
-  const def: Prefs = { invertWheelZoom: true };
+  const def: Prefs = { invertWheelZoom: true, unitView: 'cards' };
   try {
     return { ...def, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
   } catch {

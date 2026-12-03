@@ -12,13 +12,15 @@ import {
   type OnNodesChange,
 } from '@xyflow/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { nodeDuration } from '../engine/duration';
+import { durationIn, effectiveTiming } from '../engine/duration';
 import type { NodeKind } from '../model/types';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
 import { nodeTypes, type RFNode } from './nodes/FlowNodes';
 import { registerFlowExporter } from '../io/exportImage';
 import { usePrefs } from '../store/uiPrefs';
+import { nodeUnitId } from '../engine/units';
+import { FlowFinder } from './FlowFinder';
 
 export const DND_TYPE = 'application/x-timechart-node';
 
@@ -57,8 +59,19 @@ export function placeAtCenter(kind: NodeKind, center: { x: number; y: number }) 
 
 export function FlowCanvas() {
   const project = useStore((s) => s.project);
-  const selectedId = useStore((s) => s.selectedId);
-  const { select, moveNodes, removeNodes, removeEdges, addEdge, addNode } = useStore.getState();
+  const selectedIds = useStore((s) => s.selectedIds);
+  // 検索とユニットの強調（表示だけ。保存しない）
+  const [query, setQuery] = useState('');
+  const [focusUnit, setFocusUnit] = useState<string | null>(null);
+  const hits = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    const actName = new Map(project.actuators.map((a) => [a.id, a.name.toLowerCase()]));
+    return project.nodes
+      .filter((n) => n.label.toLowerCase().includes(q) || (n.actuatorId && actName.get(n.actuatorId)?.includes(q)))
+      .sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x);
+  }, [project, query]);
+  const { select, setSelection, moveNodes, removeNodes, removeEdges, addEdge, addNode } = useStore.getState();
   const calc = useCalc();
   const rf = useReactFlow<RFNode, Edge>();
 
@@ -67,20 +80,26 @@ export function FlowCanvas() {
   // ストアのノード → React Flow のノード
   const derivedNodes = useMemo<RFNode[]>(() => {
     const acts = new Map(project.actuators.map((a) => [a.id, a]));
+    const sel = new Set(selectedIds);
+    const hitSet = new Set(hits.map((n) => n.id));
     return project.nodes.map((n) => {
-      const d = nodeDuration(n, project.settings);
+      const d = durationIn(n, project);
       const loops = calc.items.filter((i) => i.origId === n.id).length;
       const a = n.actuatorId ? acts.get(n.actuatorId) : undefined;
       return {
         id: n.id,
         type: n.kind,
         position: n.position,
-        selected: n.id === selectedId,
+        selected: sel.has(n.id),
         data: {
           node: n,
           timeText: fmtTime(d.total, project.settings.displayUnit) + (loops > 1 ? `  ×${loops}` : ''),
+          axisMode: n.kind === 'action' && effectiveTiming(n, a) !== n.timing,
+          calcMode: n.kind === 'action' && effectiveTiming(n, a).mode === 'calc',
           dwellText: d.dwell > 0 ? fmtTime(d.dwell, project.settings.displayUnit) : undefined,
           critical: calc.criticalNodeIds.has(n.id),
+          dim: focusUnit !== null && (nodeUnitId(n, project) ?? '') !== focusUnit,
+          hit: hitSet.has(n.id),
           actuatorName: a?.name,
           actuatorColor: a?.color,
           hasError: errorNodes.has(n.id),
@@ -88,11 +107,14 @@ export function FlowCanvas() {
         },
       };
     });
-  }, [project, calc, selectedId, errorNodes]);
+  }, [project, calc, selectedIds, errorNodes, hits, focusUnit]);
 
-  const derivedEdges = useMemo<Edge[]>(
-    () =>
-      project.edges.map((e) => {
+  const derivedEdges = useMemo<Edge[]>(() => {
+    const inFocus = (id: string) => {
+      const n = project.nodes.find((x) => x.id === id);
+      return !!n && (nodeUnitId(n, project) ?? '') === focusUnit;
+    };
+    return project.edges.map((e) => {
         const crit = calc.criticalEdgeIds.has(e.id);
         const src = project.nodes.find((n) => n.id === e.source);
         const isBranch = src?.kind === 'decision' && e.sourceHandle;
@@ -108,6 +130,7 @@ export function FlowCanvas() {
           label: e.kind === 'signal' ? 'IL' : isBranch ? e.sourceHandle : undefined,
           markerEnd: { type: MarkerType.ArrowClosed, color },
           style: {
+            opacity: focusUnit !== null && !inFocus(e.source) && !inFocus(e.target) ? 0.15 : 1,
             stroke: color,
             strokeWidth: crit ? 2.5 : 1.5,
             strokeDasharray: e.kind === 'signal' ? '6 4' : unselectedBranch ? '3 3' : undefined,
@@ -117,8 +140,8 @@ export function FlowCanvas() {
           labelBgStyle: { fill: '#ffffff' },
           labelBgPadding: [3, 1] as [number, number],
         };
-      }),
-    [project, calc],
+      });
+  }, [project, calc, focusUnit],
   );
 
   // ドラッグ中は手元の状態だけ動かし、離したときにストアへ書く
@@ -141,13 +164,12 @@ export function FlowCanvas() {
       );
       const removed = changes.getByType('remove').map((c) => c.id);
       if (removed.length) removeNodes(removed);
-      const sel = changes.getByType('select');
-      const on = sel.find((c) => c.selected);
-      if (on) select(on.id);
-      else if (sel.length && sel.every((c) => !c.selected) && sel.some((c) => c.id === useStore.getState().selectedId)) select(null);
     },
-    [removeNodes, select],
+    [removeNodes],
   );
+
+  // 選択は React Flow 側（クリック・Ctrl+クリック・Shift+ドラッグの範囲選択）からストアへ
+  const onSelectionChange = useCallback(({ nodes: ns }: { nodes: RFNode[] }) => setSelection(ns.map((n) => n.id)), [setSelection]);
 
   const onEdgesChange: OnEdgesChange<Edge> = useCallback(
     (changes) => {
@@ -226,6 +248,7 @@ export function FlowCanvas() {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
+        onSelectionChange={onSelectionChange}
         onNodeDragStop={(_, __, dragged) =>
           moveNodes(
             dragged.map((n) => ({
@@ -246,6 +269,7 @@ export function FlowCanvas() {
         {/* 点がちょうどスナップ位置（ノードの中心が来る所）に並ぶようにずらす */}
         <Background variant={BackgroundVariant.Dots} gap={[GRID_X, GRID_Y]} size={DOT} offset={[DOT / 2 - GRID_X / 2, DOT / 2 - GRID_Y / 2]} />
         <Controls />
+        <FlowFinder query={query} setQuery={setQuery} hits={hits} focusUnit={focusUnit} setFocusUnit={setFocusUnit} />
         <MiniMap pannable zoomable nodeColor={(n) => ((n.data as RFNode['data']).critical ? '#fca5a5' : '#cbd5e1')} />
       </ReactFlow>
     </div>

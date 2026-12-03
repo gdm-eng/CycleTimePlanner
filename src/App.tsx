@@ -7,7 +7,8 @@ import { PropertyPanel } from './components/PropertyPanel';
 import { TimeChart } from './components/TimeChart';
 import { UnitConfig } from './components/UnitConfig';
 import { Toolbar } from './components/Toolbar';
-import { redo, undo } from './store/projectStore';
+import { copySelection, pasteClip } from './store/clipboard';
+import { redo, undo, useStore } from './store/projectStore';
 
 export default function App() {
   const [tab, setTab] = useState<'units' | 'table' | 'chart'>('chart');
@@ -17,7 +18,22 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      if (t.isContentEditable) return;
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      if (mod && k === 'c') {
+        if (copySelection()) e.preventDefault();
+      } else if (mod && k === 'v') {
+        if (pasteClip()) e.preventDefault();
+      } else if (mod && k === 'd') {
+        // 複製＝コピーしてすぐ貼り付け
+        e.preventDefault();
+        if (copySelection()) pasteClip();
+      } else if (mod && k === 'a') {
+        e.preventDefault();
+        const s = useStore.getState();
+        s.setSelection(s.project.nodes.map((n) => n.id));
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
         e.preventDefault();
         undo();
       } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {

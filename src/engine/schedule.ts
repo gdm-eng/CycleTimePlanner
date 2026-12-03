@@ -21,6 +21,8 @@ export interface ScheduledItem {
   dwell: number;
   /** 余裕時間（遅れてもCTが伸びない時間） */
   float: number;
+  /** 自由余裕（後ろの動作を遅らせずに遅れられる時間）。タイムチャートの点線に使う */
+  freeFloat: number;
   critical: boolean;
 }
 
@@ -120,6 +122,10 @@ export function schedule(
     const n = g.nodes.get(k)!;
     const d = dur.get(k)!;
     const float = Math.max(0, LS.get(k)! - ES.get(k)!);
+    // 後ろがあれば、いちばん早く始まる後ろまでの隙間。後ろがなければ全余裕と同じ
+    const ss = succs.get(k)!.filter((s) => ES.has(s));
+    const gap = ss.length ? Math.min(...ss.map((s) => ES.get(s)!)) - EF.get(k)! : float;
+    const freeFloat = Math.max(0, Math.min(float, gap));
     return {
       key: k,
       origId: n.origId,
@@ -135,6 +141,7 @@ export function schedule(
       post: d.post,
       dwell: d.dwell,
       float,
+      freeFloat,
       critical: isCritical(k, float),
     };
   });

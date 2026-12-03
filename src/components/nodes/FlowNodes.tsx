@@ -13,13 +13,19 @@ export interface NodeViewData extends Record<string, unknown> {
   hasError: boolean;
   /** 動作後待ちの時間（表示用） */
   dwellText?: string;
+  axisMode?: boolean;
+  /** ユニットの強調で、対象外として薄く表示 */
+  dim?: boolean;
+  /** 検索に当たった */
+  hit?: boolean;
+  calcMode?: boolean;
   pairLabel?: string;
 }
 
 export type RFNode = Node<NodeViewData>;
 
 const cls = (d: NodeViewData, selected: boolean | undefined, base: string) =>
-  [base, d.critical ? 'is-critical' : '', selected ? 'is-selected' : '', d.hasError ? 'has-error' : ''].join(' ');
+  [base, d.critical ? 'is-critical' : '', selected ? 'is-selected' : '', d.hasError ? 'has-error' : '', d.dim ? 'is-dim' : '', d.hit ? 'is-hit' : ''].join(' ');
 
 const In = () => <Handle type="target" position={Position.Top} />;
 const Out = () => <Handle type="source" position={Position.Bottom} />;
@@ -41,7 +47,7 @@ export const ActionNode = memo(({ data, selected }: NodeProps<RFNode>) => {
       {n.kind === 'process' && <div className="fn-sub">工程</div>}
       <div className="fn-label">{n.label}</div>
       <div className="fn-time">
-        {n.timing.mode === 'calc' && n.kind === 'action' ? '⚙ ' : ''}
+        {data.calcMode ? '⚙ ' : ''}
         {data.timeText}
       </div>
       {n.kind === 'action' && (n.dwell ?? 0) > 0 && (

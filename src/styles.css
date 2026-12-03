@@ -214,3 +214,18 @@ select.unset { color: #b45309; }
 .react-flow__controls { border-radius: 6px; overflow: hidden; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
 .react-flow .react-flow__controls-button { width: 28px; height: 28px; padding: 6px; }
 .react-flow .react-flow__controls-button svg { width: 14px; height: 14px; max-width: 14px; max-height: 14px; }
+.chart-tools .seg { margin: 0; }
+.chart-tools .seg button { flex: none; padding: 3px 10px; }
+.actuator-table { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.actuator-table .table-wrap { flex: 1; overflow: auto; }
+.node-table th.sortable { cursor: pointer; user-select: none; }
+.node-table th.sortable:hover { background: #eef2f7; }
+.node-table input[type='color'] { width: 26px; height: 20px; padding: 0; border: none; background: none; }
+.props .row-buttons { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0; }
+.fn.is-dim { opacity: 0.18; }
+.fn.is-hit { outline: 3px solid #facc15; outline-offset: 2px; }
+.flow-finder { display: flex; align-items: center; gap: 4px; background: rgba(255, 255, 255, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.flow-finder input[type='search'] { width: 210px; }
+.flow-finder .sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+.table-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.table-view .chart-tools { flex-wrap: wrap; }

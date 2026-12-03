@@ -118,3 +118,60 @@ export function unitStats(project: Project, calc: CalcResult): UnitStats[] {
   if (none?.count) push(null, '（ユニット未設定）');
   return out;
 }
+
+export interface CrossLink {
+  /** 指令を出す側・受ける側（展開後のキー） */
+  from: string;
+  to: string;
+  /** 途中にインターロック信号線を含むか */
+  signal: boolean;
+  /** CTを決めている経路上のつながりか */
+  critical: boolean;
+}
+
+/**
+ * ユニットをまたぐ指令（つながり）を求める。
+ * 表示されない途中のノード（マーカー・ループ・時間0のもの）は飛ばして、表示される相手までたどる。
+ * @param shown タイムチャートに棒として表示されるキー
+ */
+export function crossUnitLinks(project: Project, calc: CalcResult, shown: Set<string>): CrossLink[] {
+  const items = new Map(calc.items.map((i) => [i.key, i]));
+  const nodes = new Map(project.nodes.map((n) => [n.id, n]));
+  const unitOfKey = (k: string) => {
+    const it = items.get(k);
+    const n = it && nodes.get(it.origId);
+    return n ? nodeUnitId(n, project) ?? null : null;
+  };
+  const out = new Map<string, { to: string; signal: boolean }[]>();
+  for (const l of calc.links) {
+    if (!out.has(l.from)) out.set(l.from, []);
+    out.get(l.from)!.push({ to: l.to, signal: l.kind === 'signal' });
+  }
+  const res: CrossLink[] = [];
+  const seenPair = new Set<string>();
+  for (const from of shown) {
+    const uf = unitOfKey(from);
+    if (uf === null) continue;
+    const a = items.get(from)!;
+    // 表示されないノードを飛ばしながら、表示される相手を探す
+    const stack = (out.get(from) ?? []).map((e) => ({ k: e.to, signal: e.signal }));
+    const visited = new Set<string>();
+    while (stack.length) {
+      const { k, signal } = stack.pop()!;
+      if (visited.has(k + signal)) continue;
+      visited.add(k + signal);
+      if (!shown.has(k)) {
+        for (const e of out.get(k) ?? []) stack.push({ k: e.to, signal: signal || e.signal });
+        continue;
+      }
+      const ut = unitOfKey(k);
+      if (ut === null || ut === uf) continue;
+      const pair = `${from}>${k}`;
+      if (seenPair.has(pair)) continue;
+      seenPair.add(pair);
+      const b = items.get(k)!;
+      res.push({ from, to: k, signal, critical: a.critical && b.critical && Math.abs(a.end - b.start) < 1e-7 });
+    }
+  }
+  return res;
+}

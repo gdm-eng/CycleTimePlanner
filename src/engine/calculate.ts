@@ -1,5 +1,5 @@
-import type { Project } from '../model/types';
-import { nodeDuration } from './duration';
+import type { EdgeKind, Project } from '../model/types';
+import { durationIn } from './duration';
 import { buildGraph } from './expand';
 import type { Issue } from './graph';
 import { schedule, type ScheduledItem } from './schedule';
@@ -19,13 +19,15 @@ export interface CalcResult {
   criticalNodeIds: Set<string>;
   criticalEdgeIds: Set<string>;
   issues: Issue[];
+  /** 展開後のつながり（タイムチャートの矢印用） */
+  links: { from: string; to: string; kind: EdgeKind }[];
 }
 
 export function calculate(project: Project): CalcResult {
   const { graph, issues } = buildGraph(project);
 
   for (const n of project.nodes) {
-    const d = nodeDuration(n, project.settings);
+    const d = durationIn(n, project);
     if (d.error) issues.push({ level: 'warn', message: `「${n.label}」: ${d.error}`, nodeId: n.id });
     if (n.kind === 'action' && !n.actuatorId) {
       issues.push({ level: 'warn', message: `「${n.label}」にアクチュエーターが割り当てられていません`, nodeId: n.id });
@@ -45,7 +47,7 @@ export function calculate(project: Project): CalcResult {
   }
 
   // 終点は一番遅い CT終了。前向き計算のあとでないと分からないので、いったん計算してから決め直す
-  const durOf = (k: string) => nodeDuration(graph.nodes.get(k)!.node, project.settings);
+  const durOf = (k: string) => durationIn(graph.nodes.get(k)!.node, project);
   let sched = schedule(graph, durOf, []);
   let range: { from?: string; to?: string } | undefined;
   if (useMarkers) {
@@ -111,5 +113,6 @@ export function calculate(project: Project): CalcResult {
   }
 
   const criticalNodeIds = new Set(items.filter((i) => i.critical).map((i) => i.origId));
-  return { items, ct, ctFrom, ctTo, ctBasis, lt, ltDetail, criticalNodeIds, criticalEdgeIds: sched.criticalEdgeIds, issues };
+  const links = graph.edges.map((e) => ({ from: e.from, to: e.to, kind: e.kind }));
+  return { items, ct, ctFrom, ctTo, ctBasis, lt, ltDetail, criticalNodeIds, criticalEdgeIds: sched.criticalEdgeIds, issues, links };
 }

@@ -28,6 +28,8 @@ export interface Actuator {
   color?: string;
   /** 所属ユニット。動作ノードはアクチュエーターのユニットに属する */
   unitId?: string;
+  /** 軸の標準の動き（「軸の標準値」を選んだ動作ノードはこれを使う） */
+  timing?: Timing;
 }
 
 /** エレキ時間（信号の遅れ） */
@@ -63,6 +65,8 @@ export interface FlowNode {
   label: string;
   actuatorId?: string;
   timing: Timing;
+  /** action: 時間・エレキをアクチュエーター（軸）の標準値で計算する */
+  useAxis?: boolean;
   /** decision: 出口の名前と、計算に使う出口 */
   branches?: string[];
   selectedBranch?: string;

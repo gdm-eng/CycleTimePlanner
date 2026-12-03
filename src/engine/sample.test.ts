@@ -20,6 +20,14 @@ describe('サンプル', () => {
     const zUp = r.items.find((i) => i.origId === 'n4')!;
     const back = r.items.find((i) => i.origId === 'n13')!;
     expect(back.start).toBeGreaterThanOrEqual(zUp.end - 1e-9);
+    // 供給側の一本道（取出し完了待ち→供給後退→次ワーク搬入）は、全余裕は同じだが、点線（自由余裕）は最後だけ
+    const w1 = r.items.find((i) => i.origId === 'w1')!;
+    const conv = r.items.find((i) => i.origId === 'n14')!;
+    expect(w1.float).toBeCloseTo(conv.float);
+    expect(w1.float).toBeGreaterThan(0);
+    expect(w1.freeFloat).toBeCloseTo(0);
+    expect(back.freeFloat).toBeCloseTo(0);
+    expect(conv.freeFloat).toBeCloseTo(conv.float);
   });
 
   it('3ユニットすべてに割り当て済みで、稼働率は0〜100%', () => {

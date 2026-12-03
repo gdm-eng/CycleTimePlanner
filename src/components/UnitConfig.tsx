@@ -3,10 +3,31 @@ import type { ActuatorKind } from '../model/types';
 import { ACTUATOR_KIND_LABEL, DEFAULT_ACTUATOR_COLOR, KIND_LABEL, UNIT_KINDS } from '../model/types';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
+import { usePrefs } from '../store/uiPrefs';
+import { ActuatorTable } from './ActuatorTable';
 import { TextField } from './fields';
 
 /** 下パネル「ユニット構成」：ユニットごとのカードに、所属するアクチュエーターと工程・待ち・分岐ノードを並べる */
 export function UnitConfig() {
+  const view = usePrefs((s) => s.unitView);
+  const setPref = usePrefs((s) => s.setPref);
+  const switcher = (
+    <span className="seg">
+      <button className={view === 'cards' ? 'on' : ''} onClick={() => setPref({ unitView: 'cards' })}>カード</button>
+      <button className={view === 'table' ? 'on' : ''} onClick={() => setPref({ unitView: 'table' })}>表（軸の標準値）</button>
+    </span>
+  );
+  if (view === 'table')
+    return (
+      <div className="unit-config">
+        <div className="chart-tools">{switcher}</div>
+        <ActuatorTable />
+      </div>
+    );
+  return <UnitCards switcher={switcher} />;
+}
+
+function UnitCards({ switcher }: { switcher: React.ReactNode }) {
   const project = useStore((s) => s.project);
   const { addUnit, renameUnit, moveUnit, removeUnit, addActuator, updateActuator, removeActuator, updateNode, select } = useStore.getState();
   const calc = useCalc();
@@ -35,6 +56,7 @@ export function UnitConfig() {
   return (
     <div className="unit-config">
       <div className="chart-tools">
+        {switcher}
         <button className="mini" onClick={() => addUnit()}>＋ ユニットを追加</button>
         <span className="hint">アクチュエーターはタイムチャートの行になります。所属を選ぶと、その動作ノードもそのユニットに入ります。工程・待ち・分岐・タイマー待ちノードは個別に選びます。</span>
       </div>

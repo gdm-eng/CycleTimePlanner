@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import type { CalcResult } from '../engine/calculate';
-import { nodeDuration } from '../engine/duration';
+import { durationIn, effectiveTiming } from '../engine/duration';
 import { motionTime } from '../engine/motion';
 import { nodeUnitId, unitStats } from '../engine/units';
 import type { Project } from '../model/types';
@@ -51,21 +51,24 @@ function settingRows(p: Project) {
   return p.nodes
     .filter((n) => TIMED_KINDS.includes(n.kind))
     .map((n) => {
-      const d = nodeDuration(n, p.settings);
-      const calc = n.kind === 'action' && n.timing.mode === 'calc';
+      const d = durationIn(n, p);
+      const act = n.actuatorId ? p.actuators.find((a) => a.id === n.actuatorId) : undefined;
+      const t = effectiveTiming(n, act);
+      const axis = t !== n.timing;
+      const calc = n.kind === 'action' && t.mode === 'calc';
       return {
         動作: n.label,
         種類: KIND_LABEL[n.kind],
         ユニット: unitOf(n.id),
         アクチュエーター: n.actuatorId ? acts.get(n.actuatorId) ?? '' : '',
-        時間の入れ方: calc ? '計算' : '固定値',
-        '固定値[s]': calc ? '' : n.timing.fixed,
-        'ストローク[mm]': calc ? n.timing.calc.stroke : '',
-        '最高速度[mm/s]': calc ? n.timing.calc.vmax : '',
-        '加減速度[G]': calc ? n.timing.calc.accel : '',
-        '整定[s]': calc ? n.timing.calc.settle : '',
-        '計算した移動時間[s]': calc ? r4(motionTime(n.timing.calc).time) : '',
-        エレキ: n.timing.elecMode === 'default' ? '共通' : n.timing.elecMode === 'custom' ? '個別' : 'なし',
+        時間の入れ方: (axis ? '軸の標準・' : '') + (calc ? '計算' : '固定値'),
+        '固定値[s]': calc ? '' : t.fixed,
+        'ストローク[mm]': calc ? t.calc.stroke : '',
+        '最高速度[mm/s]': calc ? t.calc.vmax : '',
+        '加減速度[G]': calc ? t.calc.accel : '',
+        '整定[s]': calc ? t.calc.settle : '',
+        '計算した移動時間[s]': calc ? r4(motionTime(t.calc).time) : '',
+        エレキ: t.elecMode === 'default' ? '共通' : t.elecMode === 'custom' ? '個別' : 'なし',
         '本体[s]': r4(d.body),
         'エレキ合計[s]': r4(d.pre + d.post),
         '意図的な待ち[s]': r4(d.dwell),

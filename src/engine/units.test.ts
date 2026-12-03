@@ -4,7 +4,7 @@ import { defaultSettings, defaultTiming, zeroElec } from '../model/types';
 import { normalizeElec, normalizeMotion, normalizeProject } from '../model/normalize';
 import { calculate } from './calculate';
 import { nodeDuration } from './duration';
-import { nodeUnitId, subtractIntervals, unionLength, unitStats } from './units';
+import { crossUnitLinks, nodeUnitId, subtractIntervals, unionLength, unitStats } from './units';
 
 function node(id: string, kind: NodeKind, sec = 0, extra: Partial<FlowNode> = {}): FlowNode {
   return { id, kind, label: id, position: { x: 0, y: 0 }, timing: { ...defaultTiming(kind), fixed: sec, elecMode: 'none' }, ...extra };
@@ -145,5 +145,29 @@ describe('加減速度の引き継ぎ', () => {
     expect(m.accel).toBeCloseTo(0.5);
     expect('decel' in m).toBe(false);
     expect(normalizeMotion({ stroke: 50, vmax: 300, accel: 0.8, settle: 0 }, fb).accel).toBe(0.8);
+  });
+});
+
+describe('ユニットをまたぐ指令', () => {
+  it('信号線と、表示されないノードを挟んだ矢印もたどる', () => {
+    // 供給: F(1) → W(待ち) → G(1)、移載: M(投入マーカー) → A(2)。F → M → A、A ⇢(信号) W
+    const e = (s: string, t: string, i: number, kind: 'flow' | 'signal' = 'flow') => ({ id: `e${i}`, source: s, target: t, kind });
+    const p: Project = {
+      ...project(),
+      nodes: [
+        node('S', 'start'),
+        node('F', 'action', 1, { actuatorId: 'af' }),
+        node('W', 'wait', 0.01, { unitId: 'uF' }),
+        node('G', 'action', 1, { actuatorId: 'af' }),
+        node('M', 'marker', 0, { marker: 'in' }),
+        node('A', 'action', 2, { actuatorId: 'aa' }),
+        node('E', 'end'),
+      ],
+      edges: [e('S', 'F', 1), e('F', 'W', 2), e('W', 'G', 3), e('G', 'E', 4), e('F', 'M', 5), e('M', 'A', 6), e('A', 'W', 7, 'signal'), e('A', 'E', 8)],
+    };
+    const c = calculate(p);
+    const shown = new Set(['F', 'W', 'G', 'A']);
+    const links = crossUnitLinks(p, c, shown).map((l) => `${l.from}>${l.to}${l.signal ? '(IL)' : ''}${l.critical ? '*' : ''}`).sort();
+    expect(links).toEqual(['A>W(IL)*', 'F>A*']);
   });
 });

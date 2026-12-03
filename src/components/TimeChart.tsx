@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ScheduledItem } from '../engine/schedule';
-import { nodeUnitId, unitStats, type UnitStats } from '../engine/units';
+import { crossUnitLinks, nodeUnitId, unitStats, type UnitStats } from '../engine/units';
 import { DEFAULT_ACTUATOR_COLOR, KIND_LABEL } from '../model/types';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
@@ -38,7 +38,7 @@ function niceStep(raw: number) {
 
 export function TimeChart() {
   const project = useStore((s) => s.project);
-  const selectedId = useStore((s) => s.selectedId);
+  const selectedIds = useStore((s) => s.selectedIds);
   const select = useStore((s) => s.select);
   const calc = useCalc();
   const unit = project.settings.displayUnit;
@@ -48,6 +48,7 @@ export function TimeChart() {
   const [zoom, setZoom] = useState<number | 'fit'>('fit');
   const [scrollX, setScrollX] = useState(0);
   const [groupByUnit, setGroupByUnit] = useState(true);
+  const [showLinks, setShowLinks] = useState(true);
 
   useLayoutEffect(() => {
     const el = wrapRef.current;
@@ -112,6 +113,17 @@ export function TimeChart() {
   } else rows.forEach(pushRow);
   const bodyBottom = yy;
 
+  // ユニットをまたぐ指令の矢印。棒が表示されているものどうしを結ぶ
+  const rowYOf = new Map<string, number>();
+  for (const ln of lines) if (ln.kind === 'row') for (const it of ln.row.items) rowYOf.set(it.key, ln.y);
+  const links = useMemo(
+    () => (showLinks && project.units.length > 0 ? crossUnitLinks(project, calc, new Set(rowYOf.keys())) : []),
+    // rowYOf は rows から決まる
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [showLinks, project, calc, rows],
+  );
+  const itemOf = new Map(calc.items.map((i) => [i.key, i]));
+
   const span = Math.max(calc.ctTo, ...calc.items.map((i) => i.end), 0.001);
   const fitScale = Math.max(10, (wrapW - LABEL_W - PAD_R) / span);
   const scale = zoom === 'fit' ? fitScale : zoom;
@@ -140,7 +152,12 @@ export function TimeChart() {
             <input type="checkbox" checked={groupByUnit} onChange={(e) => setGroupByUnit(e.target.checked)} /> ユニットでまとめる
           </label>
         )}
-        <span className="hint">棒をクリックするとフローのノードを選択。薄い斜線＝エレキ時間、オレンジの斜線＝意図的な待ち、点線＝余裕時間</span>
+        {project.units.length > 0 && (
+          <label className="chart-toggle" title="別のユニットへの指令（矢印・インターロック信号）を、出す側の棒の終わりから受ける側の棒の始まりへ矢印で表示">
+            <input type="checkbox" checked={showLinks} onChange={(e) => setShowLinks(e.target.checked)} /> ユニット間の指令を矢印で表示
+          </label>
+        )}
+        <span className="hint">棒をクリックするとフローのノードを選択。薄い斜線＝エレキ時間、オレンジの斜線＝意図的な待ち、点線＝次の動作が始まるまでの空き</span>
       </div>
       <div className="chart-scroll" ref={wrapRef} onScroll={(e) => setScrollX((e.target as HTMLDivElement).scrollLeft)}>
         {rows.length === 0 ? (
@@ -148,6 +165,15 @@ export function TimeChart() {
         ) : (
           <svg ref={svgRef} width={W} height={H} className="timechart" xmlns="http://www.w3.org/2000/svg" fontFamily="system-ui, 'Segoe UI', 'Yu Gothic UI', Meiryo, sans-serif">
             <defs>
+              {[
+                ['arrowFlow', '#475569'],
+                ['arrowSig', '#7c3aed'],
+                ['arrowCrit', CRIT],
+              ].map(([id, c]) => (
+                <marker key={id} id={id} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M0,0 L8,4 L0,8 z" fill={c} />
+                </marker>
+              ))}
               <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                 <rect width="5" height="5" fill="#fff" />
                 <line x1="0" y1="0" x2="0" y2="5" stroke="#94a3b8" strokeWidth="2" />
@@ -211,7 +237,7 @@ export function TimeChart() {
                   {ri % 2 === 0 && <rect x={LABEL_W} y={y0} width={W - LABEL_W} height={ROW_H} fill="#f8fafc" />}
                   <line x1={0} x2={W} y1={y0 + ROW_H} y2={y0 + ROW_H} stroke="#f1f5f9" />
                   {r.items.map((it) => {
-                    const sel = it.origId === selectedId;
+                    const sel = selectedIds.includes(it.origId);
                     const xs = x(it.start);
                     const wPre = it.pre * scale;
                     const isTimer = it.kind === 'timer';
@@ -219,14 +245,15 @@ export function TimeChart() {
                     const wPost = it.post * scale;
                     const wDwell = Math.max(isTimer ? 1 : 0, it.dwell * scale);
                     const wAll = wPre + wBody + wPost + wDwell;
-                    const tip = `${it.label}${it.iter.length ? `（${it.iter.join('-')}回目）` : ''}\n開始 ${fmtTime(it.start, unit)} → 終了 ${fmtTime(it.end, unit)}\n${isTimer ? '' : `本体 ${fmtTime(it.body, unit)} / エレキ ${fmtTime(it.pre + it.post, unit)}\n`}${it.dwell > 0 ? `意図的な待ち ${fmtTime(it.dwell, unit)}\n` : ''}余裕 ${fmtTime(it.float, unit)}${it.critical ? '（クリティカル）' : ''}`;
+                    const tip = `${it.label}${it.iter.length ? `（${it.iter.join('-')}回目）` : ''}\n開始 ${fmtTime(it.start, unit)} → 終了 ${fmtTime(it.end, unit)}\n${isTimer ? '' : `本体 ${fmtTime(it.body, unit)} / エレキ ${fmtTime(it.pre + it.post, unit)}\n`}${it.dwell > 0 ? `意図的な待ち ${fmtTime(it.dwell, unit)}\n` : ''}余裕 ${fmtTime(it.float, unit)}（CTを伸ばさずに遅れられる）
+点線 ${fmtTime(it.freeFloat, unit)}（次の動作を遅らせずに遅れられる）${it.critical ? '（クリティカル）' : ''}`;
                     return (
                       <g key={it.key} onClick={() => select(it.origId)} style={{ cursor: 'pointer' }}>
                         <title>{tip}</title>
-                        {!it.critical && it.float > 1e-6 && (
+                        {!it.critical && it.freeFloat > 1e-6 && (
                           <g stroke="#94a3b8">
-                            <line x1={xs + wAll} x2={xs + wAll + it.float * scale} y1={yb + BAR_H / 2} y2={yb + BAR_H / 2} strokeDasharray="3 3" />
-                            <line x1={xs + wAll + it.float * scale} x2={xs + wAll + it.float * scale} y1={yb + 4} y2={yb + BAR_H - 4} />
+                            <line x1={xs + wAll} x2={xs + wAll + it.freeFloat * scale} y1={yb + BAR_H / 2} y2={yb + BAR_H / 2} strokeDasharray="3 3" />
+                            <line x1={xs + wAll + it.freeFloat * scale} x2={xs + wAll + it.freeFloat * scale} y1={yb + 4} y2={yb + BAR_H - 4} />
                           </g>
                         )}
                         {wPre > 0 && <rect x={xs} y={yb} width={wPre} height={BAR_H} fill="url(#hatch)" />}
@@ -252,6 +279,36 @@ export function TimeChart() {
               );
             })}
 
+            {/* ユニットをまたぐ指令 */}
+            {links.map((l) => {
+              const a = itemOf.get(l.from)!;
+              const b = itemOf.get(l.to)!;
+              const ya = rowYOf.get(l.from)!;
+              const yb = rowYOf.get(l.to)!;
+              const down = yb > ya;
+              const x1 = x(a.end);
+              const x2 = x(b.start);
+              const y1 = ya + (down ? (ROW_H + BAR_H) / 2 : (ROW_H - BAR_H) / 2);
+              const yMid = yb + ROW_H / 2;
+              const yEdge = yb + (down ? (ROW_H - BAR_H) / 2 : (ROW_H + BAR_H) / 2);
+              const color = l.critical ? CRIT : l.signal ? '#7c3aed' : '#475569';
+              // 受ける側がすぐ始まるなら縦に、待ってから始まるなら縦→横で棒の頭へ
+              const d = x2 - x1 > 6 ? `M${x1},${y1} V${yMid} H${x2 - 1}` : `M${x1},${y1} V${yEdge - (down ? 1 : -1)}`;
+              return (
+                <path
+                  key={`${l.from}>${l.to}`}
+                  d={d}
+                  fill="none"
+                  stroke={color}
+                  strokeWidth={l.critical ? 1.8 : 1.2}
+                  strokeDasharray={l.signal ? '4 3' : undefined}
+                  markerEnd={`url(#${l.critical ? 'arrowCrit' : l.signal ? 'arrowSig' : 'arrowFlow'})`}
+                  opacity={0.85}
+                  pointerEvents="none"
+                />
+              );
+            })}
+
             {/* 投入・排出・CT の縦線 */}
             {ins.map((m) => (
               <g key={m.key}>
@@ -267,7 +324,6 @@ export function TimeChart() {
             ))}
             {calc.ctBasis === 'markers' && (
               <>
-                <rect x={x(calc.ctFrom)} y={HEADER_H + AXIS_H} width={Math.max(0, calc.ct * scale)} height={H - 10 - HEADER_H - AXIS_H} fill={CRIT} opacity={0.04} pointerEvents="none" />
                 <line x1={x(calc.ctFrom)} x2={x(calc.ctFrom)} y1={HEADER_H + 4} y2={H - 10} stroke={CRIT} strokeWidth={1.5} strokeDasharray="6 3" />
                 <text x={x(calc.ctFrom) + 4} y={HEADER_H + 12} fontSize={11} fontWeight={700} fill={CRIT}>CT開始</text>
               </>

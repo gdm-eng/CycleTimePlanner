@@ -12,11 +12,19 @@ const STORAGE_KEY = 'timechart-tool:autosave';
 interface State {
   project: Project;
   selectedId: string | null;
+  /** 複数選択（1つだけなら selectedId と同じ） */
+  selectedIds: string[];
   /** ファイルを開くたびに増える（表示の全体フィット用） */
   loadSeq: number;
   setProject: (p: Project) => void;
   loadProject: (p: Project) => void;
   select: (id: string | null) => void;
+  setSelection: (ids: string[]) => void;
+  toggleSelect: (id: string) => void;
+  /** 複数のノードをまとめて変える（元に戻すは1回） */
+  editNodes: (ids: string[], fn: (n: FlowNode, p: Project) => void) => void;
+  /** 貼り付け：新しいIDのノードと矢印を足して、それを選ぶ */
+  insertNodes: (nodes: FlowNode[], edges: FlowEdge[]) => void;
   addNode: (kind: NodeKind, position: { x: number; y: number }, variant?: string) => string;
   updateNode: (id: string, patch: Partial<FlowNode>) => void;
   updateTiming: (id: string, patch: Partial<Timing>) => void;
@@ -65,10 +73,34 @@ export const useStore = create<State>()(
       return {
         project: loadAutosave(),
         selectedId: null,
+        selectedIds: [],
         loadSeq: 0,
         setProject: (p) => set({ project: p }),
-        loadProject: (p) => set((s) => ({ project: p, selectedId: null, loadSeq: s.loadSeq + 1 })),
-        select: (id) => set({ selectedId: id }),
+        loadProject: (p) => set((s) => ({ project: p, selectedId: null, selectedIds: [], loadSeq: s.loadSeq + 1 })),
+        select: (id) => set({ selectedId: id, selectedIds: id ? [id] : [] }),
+        setSelection: (ids) => {
+          const cur = get().selectedIds;
+          if (cur.length === ids.length && ids.every((x) => cur.includes(x))) return;
+          const prev = get().selectedId;
+          set({ selectedIds: ids, selectedId: prev && ids.includes(prev) ? prev : ids[ids.length - 1] ?? null });
+        },
+        toggleSelect: (id) => {
+          const cur = get().selectedIds;
+          get().setSelection(cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
+        },
+        editNodes: (ids, fn) => {
+          const want = new Set(ids);
+          mut((p) => {
+            for (const n of p.nodes) if (want.has(n.id)) fn(n, p);
+          });
+        },
+        insertNodes: (nodes, edges) => {
+          mut((p) => {
+            p.nodes.push(...nodes);
+            p.edges.push(...edges);
+          });
+          set({ selectedIds: nodes.map((n) => n.id), selectedId: nodes.length === 1 ? nodes[0].id : null });
+        },
 
         addNode: (kind, position, variant) => {
           const id = uid('n');
@@ -104,9 +136,13 @@ export const useStore = create<State>()(
             node.marker = m;
             node.label = MARKER_LABEL[m];
           }
-          if (kind === 'action' && p.actuators.length) node.actuatorId = p.actuators[0].id;
+          if (kind === 'action') {
+            // 新しい動作は軸の標準値を使う（個別に変えたいときだけ右パネルで切り替える）
+            node.useAxis = true;
+            if (p.actuators.length) node.actuatorId = p.actuators[0].id;
+          }
           mut((q) => q.nodes.push(node));
-          set({ selectedId: id });
+          set({ selectedId: id, selectedIds: [id] });
           return id;
         },
 
@@ -128,7 +164,8 @@ export const useStore = create<State>()(
             p.nodes = p.nodes.filter((n) => !del.has(n.id));
             p.edges = p.edges.filter((e) => !del.has(e.source) && !del.has(e.target));
           });
-          if (get().selectedId && del.has(get().selectedId!)) set({ selectedId: null });
+          const keep = get().selectedIds.filter((x) => !del.has(x));
+          set({ selectedIds: keep, selectedId: get().selectedId && del.has(get().selectedId!) ? keep[0] ?? null : get().selectedId });
         },
 
         moveNodes: (moves) =>
@@ -163,6 +200,7 @@ export const useStore = create<State>()(
               kind: a?.kind ?? 'cylinder',
               color: a?.color ?? DEFAULT_ACTUATOR_COLOR,
               unitId: a?.unitId,
+              timing: a?.timing ?? defaultTiming('action'),
             }),
           );
           return id;
