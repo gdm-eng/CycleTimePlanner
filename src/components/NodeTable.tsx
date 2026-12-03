@@ -1,4 +1,5 @@
 import { nodeDuration } from '../engine/duration';
+import { nodeUnitId } from '../engine/units';
 import type { ElecMode, FlowNode } from '../model/types';
 import { KIND_LABEL, TIMED_KINDS } from '../model/types';
 import { useStore } from '../store/projectStore';
@@ -18,6 +19,7 @@ export function NodeTable() {
     .filter((n) => TIMED_KINDS.includes(n.kind))
     .sort((a, b) => (first.get(a.id) ?? Infinity) - (first.get(b.id) ?? Infinity));
 
+  const unitName = (id?: string) => project.units.find((u) => u.id === id)?.name;
   const stat = (n: FlowNode) => {
     const occ = calc.items.filter((i) => i.origId === n.id);
     if (!occ.length) return null;
@@ -31,6 +33,7 @@ export function NodeTable() {
           <tr>
             <th>名前</th>
             <th>種類</th>
+            <th>ユニット</th>
             <th>アクチュエータ</th>
             <th>入れ方</th>
             <th>時間 / ストローク・速度・加速度・減速度</th>
@@ -52,6 +55,16 @@ export function NodeTable() {
               <tr key={n.id} className={`${n.id === selectedId ? 'sel' : ''} ${s ? '' : 'off'}`} onClick={() => select(n.id)}>
                 <td><TextField value={n.label} onChange={(v) => updateNode(n.id, { label: v })} /></td>
                 <td className="muted">{KIND_LABEL[n.kind]}</td>
+                <td>
+                  {n.kind === 'action' ? (
+                    <span className="muted" title="アクチュエータのユニット">{unitName(nodeUnitId(n, project)) ?? '—'}</span>
+                  ) : (
+                    <select value={n.unitId ?? ''} onChange={(e) => updateNode(n.id, { unitId: e.target.value || undefined })}>
+                      <option value="">—</option>
+                      {project.units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                    </select>
+                  )}
+                </td>
                 <td>
                   {n.kind === 'action' && (
                     <select value={n.actuatorId ?? ''} onChange={(e) => updateNode(n.id, { actuatorId: e.target.value || undefined })}>

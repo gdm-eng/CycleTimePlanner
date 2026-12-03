@@ -1,7 +1,9 @@
 import { nodeDuration } from '../engine/duration';
 import { motionTime } from '../engine/motion';
+import { nodeUnitId } from '../engine/units';
 import type { ElecTimes, FlowNode, MotionParams } from '../model/types';
 import { KIND_LABEL, TIMED_KINDS } from '../model/types';
+import { usePrefs } from '../store/uiPrefs';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
 import { NumField, TextField, TimeField } from './fields';
@@ -30,6 +32,8 @@ function NodeProps({ node }: { node: FlowNode }) {
   const occurrences = calc.items.filter((i) => i.origId === node.id);
   const t = node.timing;
   const timed = TIMED_KINDS.includes(node.kind);
+  const unitId = nodeUnitId(node, project);
+  const unitName = project.units.find((u) => u.id === unitId)?.name;
 
   const setCalc = (patch: Partial<MotionParams>) => updateTiming(node.id, { calc: { ...t.calc, ...patch } });
   const setElec = (patch: Partial<ElecTimes>) => updateTiming(node.id, { elec: { ...t.elec, ...patch } });
@@ -59,6 +63,26 @@ function NodeProps({ node }: { node: FlowNode }) {
               <option key={a.id} value={a.id}>{a.name}</option>
             ))}
             <option value="__new">＋ 新しく追加…</option>
+          </select>
+        </label>
+      )}
+
+      {node.kind === 'action' && (
+        <div className="row">
+          <span>ユニット</span>
+          <span className={unitId ? '' : 'muted'} title="アクチュエータのユニットに従います（左のアクチュエータ一覧で変更）">
+            {unitName ?? '未設定'}<small className="muted">（アクチュエータから）</small>
+          </span>
+        </div>
+      )}
+      {(node.kind === 'process' || node.kind === 'wait' || node.kind === 'decision') && (
+        <label className="row">
+          <span>ユニット</span>
+          <select className={node.unitId ? '' : 'unset'} value={node.unitId ?? ''} onChange={(e) => updateNode(node.id, { unitId: e.target.value || undefined })}>
+            <option value="">未設定</option>
+            {project.units.map((u) => (
+              <option key={u.id} value={u.id}>{u.name}</option>
+            ))}
           </select>
         </label>
       )}
@@ -258,6 +282,21 @@ function ProjectSettingsPanel() {
         ))}
         <p className="hint">「共通設定」を選んだ動作すべてに足されます。</p>
       </fieldset>
+      <ViewPrefs />
     </div>
+  );
+}
+
+function ViewPrefs() {
+  const invert = usePrefs((s) => s.invertWheelZoom);
+  const setPref = usePrefs((s) => s.setPref);
+  return (
+    <fieldset>
+      <legend>操作（このブラウザだけの設定）</legend>
+      <label className="chart-toggle">
+        <input type="checkbox" checked={invert} onChange={(e) => setPref({ invertWheelZoom: e.target.checked })} />
+        ホイールを手前に回すと拡大（ズームの向きを逆にする）
+      </label>
+    </fieldset>
   );
 }

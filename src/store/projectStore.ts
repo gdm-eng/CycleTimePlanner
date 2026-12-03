@@ -28,6 +28,10 @@ interface State {
   addActuator: (a?: Partial<Actuator>) => string;
   updateActuator: (id: string, patch: Partial<Actuator>) => void;
   removeActuator: (id: string) => void;
+  addUnit: (name?: string) => string;
+  renameUnit: (id: string, name: string) => void;
+  moveUnit: (id: string, dir: -1 | 1) => void;
+  removeUnit: (id: string) => void;
   updateSettings: (patch: Partial<ProjectSettings>) => void;
   rename: (name: string) => void;
 }
@@ -157,6 +161,7 @@ export const useStore = create<State>()(
               name: a?.name ?? `アクチュエータ${p.actuators.length + 1}`,
               kind: a?.kind ?? 'cylinder',
               color: a?.color ?? ACTUATOR_COLORS[p.actuators.length % ACTUATOR_COLORS.length],
+              unitId: a?.unitId,
             }),
           );
           return id;
@@ -170,6 +175,30 @@ export const useStore = create<State>()(
           mut((p) => {
             p.actuators = p.actuators.filter((a) => a.id !== id);
             for (const n of p.nodes) if (n.actuatorId === id) n.actuatorId = undefined;
+          }),
+
+        addUnit: (name) => {
+          const id = uid('u');
+          mut((p) => p.units.push({ id, name: name ?? `ユニット${p.units.length + 1}` }));
+          return id;
+        },
+        renameUnit: (id, name) =>
+          mut((p) => {
+            const u = p.units.find((x) => x.id === id);
+            if (u) u.name = name;
+          }),
+        moveUnit: (id, dir) =>
+          mut((p) => {
+            const i = p.units.findIndex((u) => u.id === id);
+            const j = i + dir;
+            if (i < 0 || j < 0 || j >= p.units.length) return;
+            [p.units[i], p.units[j]] = [p.units[j], p.units[i]];
+          }),
+        removeUnit: (id) =>
+          mut((p) => {
+            p.units = p.units.filter((u) => u.id !== id);
+            for (const a of p.actuators) if (a.unitId === id) a.unitId = undefined;
+            for (const n of p.nodes) if (n.unitId === id) n.unitId = undefined;
           }),
 
         updateSettings: (patch) => mut((p) => (p.settings = { ...p.settings, ...patch })),

@@ -2,14 +2,27 @@ import * as XLSX from 'xlsx';
 import type { CalcResult } from '../engine/calculate';
 import { nodeDuration } from '../engine/duration';
 import { motionTime } from '../engine/motion';
+import { nodeUnitId, unitStats } from '../engine/units';
 import type { Project } from '../model/types';
 import { KIND_LABEL, TIMED_KINDS } from '../model/types';
 import { downloadBlob, safeName } from './download';
 
 const r4 = (x: number) => Math.round(x * 10000) / 10000;
 
+/** ノードid → ユニット名 */
+function unitNameOf(p: Project) {
+  const units = new Map(p.units.map((u) => [u.id, u.name]));
+  const nodes = new Map(p.nodes.map((n) => [n.id, n]));
+  return (nodeId: string) => {
+    const n = nodes.get(nodeId);
+    const id = n ? nodeUnitId(n, p) : undefined;
+    return id ? units.get(id) ?? '' : '';
+  };
+}
+
 function timetableRows(p: Project, c: CalcResult) {
   const acts = new Map(p.actuators.map((a) => [a.id, a.name]));
+  const unitOf = unitNameOf(p);
   return c.items
     .filter((i) => TIMED_KINDS.includes(i.kind) || i.kind === 'marker')
     .sort((a, b) => a.start - b.start || a.end - b.end)
@@ -17,6 +30,7 @@ function timetableRows(p: Project, c: CalcResult) {
       No: k + 1,
       動作: i.label,
       種類: i.kind === 'marker' ? (i.marker === 'out' ? '排出' : '投入') : KIND_LABEL[i.kind],
+      ユニット: unitOf(i.origId),
       アクチュエータ: i.actuatorId ? acts.get(i.actuatorId) ?? '' : '',
       回目: i.iter.join('-'),
       '開始[s]': r4(i.start),
@@ -32,6 +46,7 @@ function timetableRows(p: Project, c: CalcResult) {
 
 function settingRows(p: Project) {
   const acts = new Map(p.actuators.map((a) => [a.id, a.name]));
+  const unitOf = unitNameOf(p);
   return p.nodes
     .filter((n) => TIMED_KINDS.includes(n.kind))
     .map((n) => {
@@ -40,6 +55,7 @@ function settingRows(p: Project) {
       return {
         動作: n.label,
         種類: KIND_LABEL[n.kind],
+        ユニット: unitOf(n.id),
         アクチュエータ: n.actuatorId ? acts.get(n.actuatorId) ?? '' : '',
         時間の入れ方: calc ? '計算' : '固定値',
         '固定値[s]': calc ? '' : n.timing.fixed,
@@ -76,6 +92,19 @@ export function exportExcel(p: Project, c: CalcResult) {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), 'サマリ');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(timetableRows(p, c)), '時刻表');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(settingRows(p)), '動作設定');
+  const us = unitStats(p, c);
+  if (us.length) {
+    const rows = us.map((u) => ({
+      ユニット: u.name,
+      '稼働[s]': r4(u.busy),
+      '待ち[s]': r4(u.idle),
+      '稼働率[%]': r4(u.rate * 100),
+      '最初の開始[s]': u.first === undefined ? '' : r4(u.first),
+      '最後の終了[s]': u.last === undefined ? '' : r4(u.last),
+      動作数: u.count,
+    }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'ユニット別');
+  }
   const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
   downloadBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${safeName(p.name)}.xlsx`);
 }

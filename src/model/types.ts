@@ -13,11 +13,19 @@ export type NodeKind =
 
 export type ActuatorKind = 'cylinder' | 'servo' | 'motor' | 'vacuum' | 'other';
 
+/** 機械のユニット（ステーション）。例：供給ユニット、移載ユニット */
+export interface Unit {
+  id: string;
+  name: string;
+}
+
 export interface Actuator {
   id: string;
   name: string;
   kind: ActuatorKind;
   color?: string;
+  /** 所属ユニット。動作ノードはアクチュエータのユニットに属する */
+  unitId?: string;
 }
 
 /** エレキ時間（信号の遅れ）の内訳 */
@@ -63,6 +71,8 @@ export interface FlowNode {
   loopStartId?: string;
   /** marker: 投入 / 排出 */
   marker?: 'in' | 'out';
+  /** 工程・待ち・分岐ノードの所属ユニット（動作ノードはアクチュエータから決まるので使わない） */
+  unitId?: string;
   note?: string;
 }
 
@@ -87,6 +97,7 @@ export interface ProjectSettings {
 export interface Project {
   version: 1;
   name: string;
+  units: Unit[];
   actuators: Actuator[];
   nodes: FlowNode[];
   edges: FlowEdge[];
@@ -135,6 +146,7 @@ export const defaultSettings = (): ProjectSettings => ({
 export const emptyProject = (): Project => ({
   version: 1,
   name: '新規プロジェクト',
+  units: [],
   actuators: [],
   nodes: [
     {

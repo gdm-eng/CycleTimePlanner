@@ -1,68 +1,633 @@
 {
   "version": 1,
   "name": "サンプル：ピック＆プレース",
+  "units": [
+    {
+      "id": "u_feed",
+      "name": "供給ユニット"
+    },
+    {
+      "id": "u_trans",
+      "name": "移載ユニット"
+    },
+    {
+      "id": "u_insp",
+      "name": "検査ユニット"
+    }
+  ],
   "actuators": [
-    { "id": "a_feed", "name": "供給シリンダ", "kind": "cylinder", "color": "#2563eb" },
-    { "id": "a_z", "name": "Z軸シリンダ", "kind": "cylinder", "color": "#16a34a" },
-    { "id": "a_x", "name": "X軸サーボ", "kind": "servo", "color": "#d97706" },
-    { "id": "a_vac", "name": "吸着パッド", "kind": "vacuum", "color": "#9333ea" },
-    { "id": "a_cam", "name": "検査カメラ", "kind": "other", "color": "#0891b2" },
-    { "id": "a_rot", "name": "回転軸", "kind": "servo", "color": "#db2777" }
+    {
+      "id": "a_feed",
+      "name": "供給シリンダ",
+      "kind": "cylinder",
+      "color": "#2563eb",
+      "unitId": "u_feed"
+    },
+    {
+      "id": "a_z",
+      "name": "Z軸シリンダ",
+      "kind": "cylinder",
+      "color": "#16a34a",
+      "unitId": "u_trans"
+    },
+    {
+      "id": "a_x",
+      "name": "X軸サーボ",
+      "kind": "servo",
+      "color": "#d97706",
+      "unitId": "u_trans"
+    },
+    {
+      "id": "a_vac",
+      "name": "吸着パッド",
+      "kind": "vacuum",
+      "color": "#9333ea",
+      "unitId": "u_trans"
+    },
+    {
+      "id": "a_cam",
+      "name": "検査カメラ",
+      "kind": "other",
+      "color": "#0891b2",
+      "unitId": "u_insp"
+    },
+    {
+      "id": "a_rot",
+      "name": "回転軸",
+      "kind": "servo",
+      "color": "#db2777",
+      "unitId": "u_insp"
+    }
   ],
   "nodes": [
-    { "id": "S", "kind": "start", "label": "START", "position": { "x": 330, "y": 0 }, "timing": { "mode": "fixed", "fixed": 0, "elecMode": "none" } },
-    { "id": "in", "kind": "marker", "marker": "in", "label": "投入", "position": { "x": 365, "y": 70 }, "timing": { "mode": "fixed", "fixed": 0, "elecMode": "none" } },
-    { "id": "n1", "kind": "action", "label": "供給 前進", "actuatorId": "a_feed", "position": { "x": 320, "y": 140 }, "timing": { "mode": "fixed", "fixed": 0.4, "elecMode": "default" } },
-    { "id": "n2", "kind": "action", "label": "Z 下降（取出し）", "actuatorId": "a_z", "position": { "x": 100, "y": 240 }, "timing": { "mode": "calc", "fixed": 0.3, "calc": { "stroke": 60, "vmax": 400, "accel": 4000, "decel": 4000, "settle": 0 }, "elecMode": "default" } },
-    { "id": "n3", "kind": "action", "label": "吸着 ON", "actuatorId": "a_vac", "position": { "x": 100, "y": 330 }, "timing": { "mode": "fixed", "fixed": 0.15, "elecMode": "default" } },
-    { "id": "n4", "kind": "action", "label": "Z 上昇（取出し）", "actuatorId": "a_z", "position": { "x": 100, "y": 420 }, "timing": { "mode": "calc", "fixed": 0.3, "calc": { "stroke": 60, "vmax": 400, "accel": 4000, "decel": 4000, "settle": 0 }, "elecMode": "default" } },
-    { "id": "n5", "kind": "action", "label": "X 移動（検査位置）", "actuatorId": "a_x", "position": { "x": 100, "y": 510 }, "timing": { "mode": "calc", "fixed": 0.5, "calc": { "stroke": 250, "vmax": 800, "accel": 8000, "decel": 8000, "settle": 0.05 }, "elecMode": "default" } },
-    { "id": "L1", "kind": "loopStart", "label": "撮像ループ", "loopCount": 3, "position": { "x": 110, "y": 600 }, "timing": { "mode": "fixed", "fixed": 0, "elecMode": "none" } },
-    { "id": "n6", "kind": "action", "label": "撮像", "actuatorId": "a_cam", "position": { "x": 100, "y": 670 }, "timing": { "mode": "fixed", "fixed": 0.12, "elecMode": "custom", "elec": { "comm": 0.01, "scan": 0.01, "valve": 0, "sensor": 0.02, "other": 0 } } },
-    { "id": "n7", "kind": "action", "label": "ワーク回転 120°", "actuatorId": "a_rot", "position": { "x": 100, "y": 760 }, "timing": { "mode": "fixed", "fixed": 0.2, "elecMode": "default" } },
-    { "id": "L1E", "kind": "loopEnd", "label": "撮像ループ 終了", "loopStartId": "L1", "position": { "x": 110, "y": 850 }, "timing": { "mode": "fixed", "fixed": 0, "elecMode": "none" } },
-    { "id": "d1", "kind": "decision", "label": "検査判定", "branches": ["OK", "NG"], "selectedBranch": "OK", "position": { "x": 100, "y": 930 }, "timing": { "mode": "fixed", "fixed": 0.05, "elecMode": "none" } },
-    { "id": "n8", "kind": "action", "label": "X 移動（排出位置）", "actuatorId": "a_x", "position": { "x": 0, "y": 1040 }, "timing": { "mode": "calc", "fixed": 0.5, "calc": { "stroke": 200, "vmax": 800, "accel": 8000, "decel": 8000, "settle": 0.05 }, "elecMode": "default" } },
-    { "id": "ng1", "kind": "process", "label": "NG品 排出", "position": { "x": 260, "y": 1040 }, "timing": { "mode": "fixed", "fixed": 1.5, "elecMode": "none" } },
-    { "id": "n9", "kind": "action", "label": "Z 下降（置き）", "actuatorId": "a_z", "position": { "x": 0, "y": 1130 }, "timing": { "mode": "calc", "fixed": 0.3, "calc": { "stroke": 60, "vmax": 400, "accel": 4000, "decel": 4000, "settle": 0 }, "elecMode": "default" } },
-    { "id": "n10", "kind": "action", "label": "吸着 OFF", "actuatorId": "a_vac", "position": { "x": 0, "y": 1220 }, "timing": { "mode": "fixed", "fixed": 0.1, "elecMode": "default" } },
-    { "id": "out", "kind": "marker", "marker": "out", "label": "排出", "position": { "x": 45, "y": 1310 }, "timing": { "mode": "fixed", "fixed": 0, "elecMode": "none" } },
-    { "id": "n11", "kind": "action", "label": "Z 上昇（置き）", "actuatorId": "a_z", "position": { "x": 0, "y": 1380 }, "timing": { "mode": "calc", "fixed": 0.3, "calc": { "stroke": 60, "vmax": 400, "accel": 4000, "decel": 4000, "settle": 0 }, "elecMode": "default" } },
-    { "id": "n12", "kind": "action", "label": "X 戻り（原点）", "actuatorId": "a_x", "position": { "x": 0, "y": 1470 }, "timing": { "mode": "calc", "fixed": 0.5, "calc": { "stroke": 450, "vmax": 800, "accel": 8000, "decel": 8000, "settle": 0.05 }, "elecMode": "default" } },
-    { "id": "w1", "kind": "wait", "label": "取出し完了待ち", "position": { "x": 520, "y": 420 }, "timing": { "mode": "fixed", "fixed": 0, "elecMode": "default" } },
-    { "id": "n13", "kind": "action", "label": "供給 後退", "actuatorId": "a_feed", "position": { "x": 520, "y": 510 }, "timing": { "mode": "fixed", "fixed": 0.4, "elecMode": "default" } },
-    { "id": "n14", "kind": "process", "label": "次ワーク搬入（コンベア）", "position": { "x": 520, "y": 600 }, "timing": { "mode": "fixed", "fixed": 2.0, "elecMode": "none" } },
-    { "id": "E", "kind": "end", "label": "END", "position": { "x": 330, "y": 1580 }, "timing": { "mode": "fixed", "fixed": 0, "elecMode": "none" } }
+    {
+      "id": "S",
+      "kind": "start",
+      "label": "START",
+      "position": {
+        "x": 330,
+        "y": 0
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0,
+        "elecMode": "none"
+      }
+    },
+    {
+      "id": "in",
+      "kind": "marker",
+      "marker": "in",
+      "label": "投入",
+      "position": {
+        "x": 365,
+        "y": 70
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0,
+        "elecMode": "none"
+      }
+    },
+    {
+      "id": "n1",
+      "kind": "action",
+      "label": "供給 前進",
+      "actuatorId": "a_feed",
+      "position": {
+        "x": 320,
+        "y": 140
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0.4,
+        "elecMode": "default"
+      }
+    },
+    {
+      "id": "n2",
+      "kind": "action",
+      "label": "Z 下降（取出し）",
+      "actuatorId": "a_z",
+      "position": {
+        "x": 100,
+        "y": 240
+      },
+      "timing": {
+        "mode": "calc",
+        "fixed": 0.3,
+        "calc": {
+          "stroke": 60,
+          "vmax": 400,
+          "accel": 4000,
+          "decel": 4000,
+          "settle": 0
+        },
+        "elecMode": "default"
+      }
+    },
+    {
+      "id": "n3",
+      "kind": "action",
+      "label": "吸着 ON",
+      "actuatorId": "a_vac",
+      "position": {
+        "x": 100,
+        "y": 330
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0.15,
+        "elecMode": "default"
+      }
+    },
+    {
+      "id": "n4",
+      "kind": "action",
+      "label": "Z 上昇（取出し）",
+      "actuatorId": "a_z",
+      "position": {
+        "x": 100,
+        "y": 420
+      },
+      "timing": {
+        "mode": "calc",
+        "fixed": 0.3,
+        "calc": {
+          "stroke": 60,
+          "vmax": 400,
+          "accel": 4000,
+          "decel": 4000,
+          "settle": 0
+        },
+        "elecMode": "default"
+      }
+    },
+    {
+      "id": "n5",
+      "kind": "action",
+      "label": "X 移動（検査位置）",
+      "actuatorId": "a_x",
+      "position": {
+        "x": 100,
+        "y": 510
+      },
+      "timing": {
+        "mode": "calc",
+        "fixed": 0.5,
+        "calc": {
+          "stroke": 250,
+          "vmax": 800,
+          "accel": 8000,
+          "decel": 8000,
+          "settle": 0.05
+        },
+        "elecMode": "default"
+      }
+    },
+    {
+      "id": "L1",
+      "kind": "loopStart",
+      "label": "撮像ループ",
+      "loopCount": 3,
+      "position": {
+        "x": 110,
+        "y": 600
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0,
+        "elecMode": "none"
+      }
+    },
+    {
+      "id": "n6",
+      "kind": "action",
+      "label": "撮像",
+      "actuatorId": "a_cam",
+      "position": {
+        "x": 100,
+        "y": 670
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0.12,
+        "elecMode": "custom",
+        "elec": {
+          "comm": 0.01,
+          "scan": 0.01,
+          "valve": 0,
+          "sensor": 0.02,
+          "other": 0
+        }
+      }
+    },
+    {
+      "id": "n7",
+      "kind": "action",
+      "label": "ワーク回転 120°",
+      "actuatorId": "a_rot",
+      "position": {
+        "x": 100,
+        "y": 760
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0.2,
+        "elecMode": "default"
+      }
+    },
+    {
+      "id": "L1E",
+      "kind": "loopEnd",
+      "label": "撮像ループ 終了",
+      "loopStartId": "L1",
+      "position": {
+        "x": 110,
+        "y": 850
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0,
+        "elecMode": "none"
+      }
+    },
+    {
+      "id": "d1",
+      "kind": "decision",
+      "label": "検査判定",
+      "branches": [
+        "OK",
+        "NG"
+      ],
+      "selectedBranch": "OK",
+      "position": {
+        "x": 100,
+        "y": 930
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0.05,
+        "elecMode": "none"
+      },
+      "unitId": "u_insp"
+    },
+    {
+      "id": "n8",
+      "kind": "action",
+      "label": "X 移動（排出位置）",
+      "actuatorId": "a_x",
+      "position": {
+        "x": 0,
+        "y": 1040
+      },
+      "timing": {
+        "mode": "calc",
+        "fixed": 0.5,
+        "calc": {
+          "stroke": 200,
+          "vmax": 800,
+          "accel": 8000,
+          "decel": 8000,
+          "settle": 0.05
+        },
+        "elecMode": "default"
+      }
+    },
+    {
+      "id": "ng1",
+      "kind": "process",
+      "label": "NG品 排出",
+      "position": {
+        "x": 260,
+        "y": 1040
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 1.5,
+        "elecMode": "none"
+      },
+      "unitId": "u_insp"
+    },
+    {
+      "id": "n9",
+      "kind": "action",
+      "label": "Z 下降（置き）",
+      "actuatorId": "a_z",
+      "position": {
+        "x": 0,
+        "y": 1130
+      },
+      "timing": {
+        "mode": "calc",
+        "fixed": 0.3,
+        "calc": {
+          "stroke": 60,
+          "vmax": 400,
+          "accel": 4000,
+          "decel": 4000,
+          "settle": 0
+        },
+        "elecMode": "default"
+      }
+    },
+    {
+      "id": "n10",
+      "kind": "action",
+      "label": "吸着 OFF",
+      "actuatorId": "a_vac",
+      "position": {
+        "x": 0,
+        "y": 1220
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0.1,
+        "elecMode": "default"
+      }
+    },
+    {
+      "id": "out",
+      "kind": "marker",
+      "marker": "out",
+      "label": "排出",
+      "position": {
+        "x": 45,
+        "y": 1310
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0,
+        "elecMode": "none"
+      }
+    },
+    {
+      "id": "n11",
+      "kind": "action",
+      "label": "Z 上昇（置き）",
+      "actuatorId": "a_z",
+      "position": {
+        "x": 0,
+        "y": 1380
+      },
+      "timing": {
+        "mode": "calc",
+        "fixed": 0.3,
+        "calc": {
+          "stroke": 60,
+          "vmax": 400,
+          "accel": 4000,
+          "decel": 4000,
+          "settle": 0
+        },
+        "elecMode": "default"
+      }
+    },
+    {
+      "id": "n12",
+      "kind": "action",
+      "label": "X 戻り（原点）",
+      "actuatorId": "a_x",
+      "position": {
+        "x": 0,
+        "y": 1470
+      },
+      "timing": {
+        "mode": "calc",
+        "fixed": 0.5,
+        "calc": {
+          "stroke": 450,
+          "vmax": 800,
+          "accel": 8000,
+          "decel": 8000,
+          "settle": 0.05
+        },
+        "elecMode": "default"
+      }
+    },
+    {
+      "id": "w1",
+      "kind": "wait",
+      "label": "取出し完了待ち",
+      "position": {
+        "x": 520,
+        "y": 420
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0,
+        "elecMode": "default"
+      },
+      "unitId": "u_feed"
+    },
+    {
+      "id": "n13",
+      "kind": "action",
+      "label": "供給 後退",
+      "actuatorId": "a_feed",
+      "position": {
+        "x": 520,
+        "y": 510
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0.4,
+        "elecMode": "default"
+      }
+    },
+    {
+      "id": "n14",
+      "kind": "process",
+      "label": "次ワーク搬入（コンベア）",
+      "position": {
+        "x": 520,
+        "y": 600
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 2.0,
+        "elecMode": "none"
+      },
+      "unitId": "u_feed"
+    },
+    {
+      "id": "E",
+      "kind": "end",
+      "label": "END",
+      "position": {
+        "x": 330,
+        "y": 1580
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0,
+        "elecMode": "none"
+      }
+    }
   ],
   "edges": [
-    { "id": "e1", "source": "S", "target": "in", "kind": "flow" },
-    { "id": "e2", "source": "in", "target": "n1", "kind": "flow" },
-    { "id": "e3", "source": "n1", "target": "n2", "kind": "flow" },
-    { "id": "e4", "source": "n2", "target": "n3", "kind": "flow" },
-    { "id": "e5", "source": "n3", "target": "n4", "kind": "flow" },
-    { "id": "e6", "source": "n4", "target": "n5", "kind": "flow" },
-    { "id": "e7", "source": "n5", "target": "L1", "kind": "flow" },
-    { "id": "e8", "source": "L1", "target": "n6", "kind": "flow" },
-    { "id": "e9", "source": "n6", "target": "n7", "kind": "flow" },
-    { "id": "e10", "source": "n7", "target": "L1E", "kind": "flow" },
-    { "id": "e11", "source": "L1E", "target": "d1", "kind": "flow" },
-    { "id": "e12", "source": "d1", "sourceHandle": "OK", "target": "n8", "kind": "flow" },
-    { "id": "e13", "source": "d1", "sourceHandle": "NG", "target": "ng1", "kind": "flow" },
-    { "id": "e14", "source": "n8", "target": "n9", "kind": "flow" },
-    { "id": "e15", "source": "n9", "target": "n10", "kind": "flow" },
-    { "id": "e16", "source": "n10", "target": "out", "kind": "flow" },
-    { "id": "e17", "source": "out", "target": "n11", "kind": "flow" },
-    { "id": "e18", "source": "n11", "target": "n12", "kind": "flow" },
-    { "id": "e19", "source": "n12", "target": "E", "kind": "flow" },
-    { "id": "e20", "source": "ng1", "target": "E", "kind": "flow" },
-    { "id": "e21", "source": "n1", "target": "w1", "kind": "flow" },
-    { "id": "e22", "source": "n4", "target": "w1", "targetHandle": "sig", "kind": "signal" },
-    { "id": "e23", "source": "w1", "target": "n13", "kind": "flow" },
-    { "id": "e24", "source": "n13", "target": "n14", "kind": "flow" },
-    { "id": "e25", "source": "n14", "target": "E", "kind": "flow" }
+    {
+      "id": "e1",
+      "source": "S",
+      "target": "in",
+      "kind": "flow"
+    },
+    {
+      "id": "e2",
+      "source": "in",
+      "target": "n1",
+      "kind": "flow"
+    },
+    {
+      "id": "e3",
+      "source": "n1",
+      "target": "n2",
+      "kind": "flow"
+    },
+    {
+      "id": "e4",
+      "source": "n2",
+      "target": "n3",
+      "kind": "flow"
+    },
+    {
+      "id": "e5",
+      "source": "n3",
+      "target": "n4",
+      "kind": "flow"
+    },
+    {
+      "id": "e6",
+      "source": "n4",
+      "target": "n5",
+      "kind": "flow"
+    },
+    {
+      "id": "e7",
+      "source": "n5",
+      "target": "L1",
+      "kind": "flow"
+    },
+    {
+      "id": "e8",
+      "source": "L1",
+      "target": "n6",
+      "kind": "flow"
+    },
+    {
+      "id": "e9",
+      "source": "n6",
+      "target": "n7",
+      "kind": "flow"
+    },
+    {
+      "id": "e10",
+      "source": "n7",
+      "target": "L1E",
+      "kind": "flow"
+    },
+    {
+      "id": "e11",
+      "source": "L1E",
+      "target": "d1",
+      "kind": "flow"
+    },
+    {
+      "id": "e12",
+      "source": "d1",
+      "sourceHandle": "OK",
+      "target": "n8",
+      "kind": "flow"
+    },
+    {
+      "id": "e13",
+      "source": "d1",
+      "sourceHandle": "NG",
+      "target": "ng1",
+      "kind": "flow"
+    },
+    {
+      "id": "e14",
+      "source": "n8",
+      "target": "n9",
+      "kind": "flow"
+    },
+    {
+      "id": "e15",
+      "source": "n9",
+      "target": "n10",
+      "kind": "flow"
+    },
+    {
+      "id": "e16",
+      "source": "n10",
+      "target": "out",
+      "kind": "flow"
+    },
+    {
+      "id": "e17",
+      "source": "out",
+      "target": "n11",
+      "kind": "flow"
+    },
+    {
+      "id": "e18",
+      "source": "n11",
+      "target": "n12",
+      "kind": "flow"
+    },
+    {
+      "id": "e19",
+      "source": "n12",
+      "target": "E",
+      "kind": "flow"
+    },
+    {
+      "id": "e20",
+      "source": "ng1",
+      "target": "E",
+      "kind": "flow"
+    },
+    {
+      "id": "e21",
+      "source": "n1",
+      "target": "w1",
+      "kind": "flow"
+    },
+    {
+      "id": "e22",
+      "source": "n4",
+      "target": "w1",
+      "targetHandle": "sig",
+      "kind": "signal"
+    },
+    {
+      "id": "e23",
+      "source": "w1",
+      "target": "n13",
+      "kind": "flow"
+    },
+    {
+      "id": "e24",
+      "source": "n13",
+      "target": "n14",
+      "kind": "flow"
+    },
+    {
+      "id": "e25",
+      "source": "n14",
+      "target": "E",
+      "kind": "flow"
+    }
   ],
   "settings": {
-    "elecDefaults": { "comm": 0.005, "scan": 0.01, "valve": 0.02, "sensor": 0.01, "other": 0 },
+    "elecDefaults": {
+      "comm": 0.005,
+      "scan": 0.01,
+      "valve": 0.02,
+      "sensor": 0.01,
+      "other": 0
+    },
     "stayCycles": 1,
     "displayUnit": "s"
   }

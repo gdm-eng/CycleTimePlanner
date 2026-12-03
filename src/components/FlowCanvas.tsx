@@ -11,13 +11,14 @@ import {
   type OnEdgesChange,
   type OnNodesChange,
 } from '@xyflow/react';
-import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { nodeDuration } from '../engine/duration';
 import type { NodeKind } from '../model/types';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
 import { nodeTypes, type RFNode } from './nodes/FlowNodes';
 import { registerFlowExporter } from '../io/exportImage';
+import { usePrefs } from '../store/uiPrefs';
 
 export const DND_TYPE = 'application/x-timechart-node';
 
@@ -152,8 +153,32 @@ export function FlowCanvas() {
     return () => clearTimeout(t);
   }, [loadSeq, rf]);
 
+  // ホイールズームの向きを逆にする（React Flow に渡す前に横取りして自前でズーム）
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const invertWheelZoom = usePrefs((s) => s.invertWheelZoom);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || !invertWheelZoom) return;
+    const onWheel = (e: WheelEvent) => {
+      // トラックパッドのピンチ（ctrl付き）とミニマップはそのまま
+      if (e.ctrlKey || (e.target as Element).closest('.react-flow__minimap')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const unit = e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.002;
+      const { x, y, zoom } = rf.getViewport();
+      const next = Math.min(2, Math.max(0.05, zoom * Math.pow(2, e.deltaY * unit)));
+      const r = el.getBoundingClientRect();
+      const px = e.clientX - r.left;
+      const py = e.clientY - r.top;
+      const k = next / zoom;
+      rf.setViewport({ x: px - (px - x) * k, y: py - (py - y) * k, zoom: next });
+    };
+    el.addEventListener('wheel', onWheel, { capture: true, passive: false });
+    return () => el.removeEventListener('wheel', onWheel, { capture: true });
+  }, [rf, invertWheelZoom]);
+
   return (
-    <div className="flow-wrap" onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }} onDrop={onDrop}>
+    <div ref={wrapRef} className="flow-wrap" onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }} onDrop={onDrop}>
       <ReactFlow<RFNode, Edge>
         nodes={nodes}
         edges={edges}

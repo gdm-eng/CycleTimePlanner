@@ -5,11 +5,12 @@ import { NodePalette } from './components/NodePalette';
 import { NodeTable } from './components/NodeTable';
 import { PropertyPanel } from './components/PropertyPanel';
 import { TimeChart } from './components/TimeChart';
+import { UnitConfig } from './components/UnitConfig';
 import { Toolbar } from './components/Toolbar';
 import { redo, undo } from './store/projectStore';
 
 export default function App() {
-  const [tab, setTab] = useState<'chart' | 'table'>('chart');
+  const [tab, setTab] = useState<'units' | 'table' | 'chart'>('chart');
   const [bottomH, setBottomH] = useState(() => Math.max(120, Math.min(340, Math.round(window.innerHeight * 0.38))));
 
   useEffect(() => {
@@ -59,10 +60,11 @@ export default function App() {
         <div className="splitter" onMouseDown={startResize} title="ドラッグで高さを変更" />
         <div className="bottom">
           <div className="tabs">
-            <button className={tab === 'chart' ? 'on' : ''} onClick={() => setTab('chart')}>タイムチャート</button>
+            <button className={tab === 'units' ? 'on' : ''} onClick={() => setTab('units')}>ユニット構成</button>
             <button className={tab === 'table' ? 'on' : ''} onClick={() => setTab('table')}>一覧表</button>
+            <button className={tab === 'chart' ? 'on' : ''} onClick={() => setTab('chart')}>タイムチャート</button>
           </div>
-          <div className="tab-body">{tab === 'chart' ? <TimeChart /> : <NodeTable />}</div>
+          <div className="tab-body">{tab === 'units' ? <UnitConfig /> : tab === 'table' ? <NodeTable /> : <TimeChart />}</div>
         </div>
       </div>
     </ReactFlowProvider>

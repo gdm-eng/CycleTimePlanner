@@ -1,0 +1,120 @@
+import { unitStats } from '../engine/units';
+import type { ActuatorKind } from '../model/types';
+import { ACTUATOR_KIND_LABEL, KIND_LABEL } from '../model/types';
+import { useStore } from '../store/projectStore';
+import { fmtTime, useCalc } from '../store/useCalc';
+import { TextField } from './fields';
+
+/** 下パネル「ユニット構成」：ユニットごとのカードに、所属するアクチュエータと工程・待ち・分岐ノードを並べる */
+export function UnitConfig() {
+  const project = useStore((s) => s.project);
+  const { addUnit, renameUnit, moveUnit, removeUnit, addActuator, updateActuator, removeActuator, updateNode, select } = useStore.getState();
+  const calc = useCalc();
+  const unit = project.settings.displayUnit;
+  const stats = unitStats(project, calc);
+  const units = project.units;
+  const validId = (id?: string) => (id && units.some((u) => u.id === id) ? id : '');
+
+  // アクチュエータを持たない、ユニットを個別に選ぶノード
+  const loose = project.nodes.filter((n) => n.kind === 'process' || n.kind === 'wait' || n.kind === 'decision');
+
+  const UnitSelect = ({ value, onChange }: { value: string; onChange: (id: string | undefined) => void }) => (
+    <select className={value ? '' : 'unset'} value={value} onChange={(e) => onChange(e.target.value || undefined)} title="所属ユニットを変更">
+      <option value="">未設定</option>
+      {units.map((u) => (
+        <option key={u.id} value={u.id}>{u.name}</option>
+      ))}
+    </select>
+  );
+
+  const columns: { id: string; name: string; isUnset?: boolean }[] = [
+    ...units.map((u) => ({ id: u.id, name: u.name })),
+    { id: '', name: 'ユニット未設定', isUnset: true },
+  ];
+
+  return (
+    <div className="unit-config">
+      <div className="chart-tools">
+        <button className="mini" onClick={() => addUnit()}>＋ ユニットを追加</button>
+        <span className="hint">アクチュエータはタイムチャートの行になります。所属を選ぶと、その動作ノードもそのユニットに入ります。工程・待ち・分岐ノードは個別に選びます。</span>
+      </div>
+      <div className="unit-cards">
+        {columns.map((col, i) => {
+          const acts = project.actuators.filter((a) => validId(a.unitId) === col.id);
+          const nodes = loose.filter((n) => validId(n.unitId) === col.id);
+          const st = stats.find((s) => (s.unitId ?? '') === col.id);
+          return (
+            <div key={col.id || '__unset'} className={`unit-card ${col.isUnset ? 'is-unset' : ''}`}>
+              <div className="unit-card-head">
+                {col.isUnset ? (
+                  <b>{col.name}</b>
+                ) : (
+                  <>
+                    <TextField value={col.name} onChange={(v) => renameUnit(col.id, v)} />
+                    <button className="mini" disabled={i === 0} title="左へ（タイムチャートでは上）" onClick={() => moveUnit(col.id, -1)}>←</button>
+                    <button className="mini" disabled={i === units.length - 1} title="右へ（タイムチャートでは下）" onClick={() => moveUnit(col.id, 1)}>→</button>
+                    <button
+                      className="mini danger"
+                      title="削除"
+                      onClick={() => confirm(`ユニット「${col.name}」を削除しますか？（所属していたものは未設定になります）`) && removeUnit(col.id)}
+                    >
+                      ×
+                    </button>
+                  </>
+                )}
+              </div>
+              {st && st.count > 0 && (
+                <div className="unit-card-stats">
+                  <span className="rate-bar"><i style={{ width: `${Math.min(100, st.rate * 100)}%` }} /></span>
+                  稼働率 <b>{(st.rate * 100).toFixed(0)}%</b>
+                  <div className="muted small">稼働 {fmtTime(st.busy, unit)} ／ 待ち {fmtTime(st.idle, unit)}</div>
+                </div>
+              )}
+
+              <div className="unit-card-sec">アクチュエータ</div>
+              {acts.length === 0 && <div className="muted small">（なし）</div>}
+              {acts.map((a) => (
+                <div key={a.id} className="act-member">
+                  <input type="color" value={a.color ?? '#2563eb'} title="色" onChange={(e) => updateActuator(a.id, { color: e.target.value })} />
+                  <TextField value={a.name} onChange={(v) => updateActuator(a.id, { name: v })} />
+                  <button
+                    className="mini danger"
+                    title="削除"
+                    onClick={() => confirm(`「${a.name}」を削除しますか？（このアクチュエータの動作ノードは未割当になります）`) && removeActuator(a.id)}
+                  >
+                    ×
+                  </button>
+                  <div className="act-member-sub">
+                  <select value={a.kind} title="種類" onChange={(e) => updateActuator(a.id, { kind: e.target.value as ActuatorKind })}>
+                    {Object.entries(ACTUATOR_KIND_LABEL).map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </select>
+                  <UnitSelect value={validId(a.unitId)} onChange={(id) => updateActuator(a.id, { unitId: id })} />
+                  </div>
+                </div>
+              ))}
+              <button className="mini add-act" onClick={() => addActuator({ unitId: col.id || undefined })}>＋ アクチュエータ</button>
+
+              <div className="unit-card-sec">工程・待ち・分岐</div>
+              {nodes.length === 0 && <div className="muted small">（なし）</div>}
+              {nodes.map((n) => (
+                <div key={n.id} className="member">
+                  <span className="member-name linkish" title={`${KIND_LABEL[n.kind]}（クリックでフローのノードを選択）`} onClick={() => select(n.id)}>
+                    {n.label}<small className="muted"> {KIND_LABEL[n.kind]}</small>
+                  </span>
+                  <UnitSelect value={validId(n.unitId)} onChange={(id) => updateNode(n.id, { unitId: id })} />
+                </div>
+              ))}
+            </div>
+          );
+        })}
+        {units.length === 0 && (
+          <div className="empty">
+            「＋ ユニットを追加」で供給・移載などのユニットを作ると、ユニットごとにまとめられます。
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

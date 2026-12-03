@@ -1,0 +1,31 @@
+import { create } from 'zustand';
+
+/** プロジェクトに入れない、このブラウザだけの表示の好み（localStorage に保存） */
+const KEY = 'timechart-tool:prefs';
+
+interface Prefs {
+  /** ホイールを手前に回すと拡大（既定の逆） */
+  invertWheelZoom: boolean;
+}
+
+function load(): Prefs {
+  const def: Prefs = { invertWheelZoom: true };
+  try {
+    return { ...def, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+  } catch {
+    return def;
+  }
+}
+
+export const usePrefs = create<Prefs & { setPref: (p: Partial<Prefs>) => void }>((set, get) => ({
+  ...load(),
+  setPref: (p) => {
+    set(p);
+    const { setPref: _, ...rest } = get();
+    try {
+      localStorage.setItem(KEY, JSON.stringify(rest));
+    } catch {
+      /* 保存できなくても動作は続ける */
+    }
+  },
+}));

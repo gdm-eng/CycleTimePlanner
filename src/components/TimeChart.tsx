@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ScheduledItem } from '../engine/schedule';
+import { nodeUnitId, unitStats, type UnitStats } from '../engine/units';
 import { KIND_LABEL } from '../model/types';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
@@ -11,6 +12,7 @@ const AXIS_H = 26;
 const ROW_H = 30;
 const BAR_H = 18;
 const PAD_R = 60;
+const UNIT_H = 32;
 const CRIT = '#dc2626';
 
 interface Row {
@@ -19,7 +21,12 @@ interface Row {
   sub?: string;
   color: string;
   items: ScheduledItem[];
+  unitId: string | null;
 }
+
+type Line =
+  | { kind: 'unit'; y: number; stats: UnitStats }
+  | { kind: 'row'; y: number; row: Row; idx: number };
 
 function niceStep(raw: number) {
   const p = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -38,6 +45,7 @@ export function TimeChart() {
   const [wrapW, setWrapW] = useState(800);
   const [zoom, setZoom] = useState<number | 'fit'>('fit');
   const [scrollX, setScrollX] = useState(0);
+  const [groupByUnit, setGroupByUnit] = useState(true);
 
   useLayoutEffect(() => {
     const el = wrapRef.current;
@@ -51,9 +59,11 @@ export function TimeChart() {
 
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
+    const validUnit = (id?: string) => (id && project.units.some((u) => u.id === id) ? id : null);
+    const nodes = new Map(project.nodes.map((n) => [n.id, n]));
     for (const a of project.actuators) {
       const its = calc.items.filter((i) => i.actuatorId === a.id && i.kind === 'action');
-      if (its.length) out.push({ id: a.id, label: a.name, color: a.color ?? '#2563eb', items: its });
+      if (its.length) out.push({ id: a.id, label: a.name, color: a.color ?? '#2563eb', items: its, unitId: validUnit(a.unitId) });
     }
     const others = new Map<string, ScheduledItem[]>();
     for (const i of calc.items) {
@@ -72,17 +82,40 @@ export function TimeChart() {
         sub: k === 'action' ? '未割当' : KIND_LABEL[k],
         color: k === 'process' ? '#64748b' : k === 'decision' ? '#0f766e' : k === 'wait' ? '#7c3aed' : '#94a3b8',
         items: its,
+        unitId: nodes.has(id) ? nodeUnitId(nodes.get(id)!, project) ?? null : null,
       });
     }
     return out;
   }, [project, calc]);
+
+  // ユニットごとにまとめた行の並び（ユニットの見出し行＋そのユニットの行）
+  const grouped = groupByUnit && project.units.length > 0;
+  const stats = useMemo(() => unitStats(project, calc), [project, calc]);
+  const lines: Line[] = [];
+  let yy = HEADER_H + AXIS_H;
+  const pushRow = (row: Row) => {
+    lines.push({ kind: 'row', y: yy, row, idx: lines.filter((l) => l.kind === 'row').length });
+    yy += ROW_H;
+  };
+  if (grouped) {
+    const groups: (string | null)[] = [...project.units.map((u) => u.id), null];
+    for (const g of groups) {
+      const rs = rows.filter((r) => r.unitId === g);
+      if (rs.length === 0) continue;
+      const st = stats.find((x) => x.unitId === g) ?? { unitId: null, name: '（ユニット未設定）', busy: 0, idle: calc.ct, rate: 0, count: 0, busyIntervals: [] };
+      lines.push({ kind: 'unit', y: yy, stats: st });
+      yy += UNIT_H;
+      rs.forEach(pushRow);
+    }
+  } else rows.forEach(pushRow);
+  const bodyBottom = yy;
 
   const span = Math.max(calc.ct, ...calc.items.map((i) => i.end + (i.critical ? 0 : 0)), 0.001);
   const fitScale = Math.max(10, (wrapW - LABEL_W - PAD_R) / span);
   const scale = zoom === 'fit' ? fitScale : zoom;
   const chartW = span * scale;
   const W = Math.max(wrapW, LABEL_W + chartW + PAD_R);
-  const H = HEADER_H + AXIS_H + rows.length * ROW_H + 16;
+  const H = bodyBottom + 16;
   const x = (t: number) => LABEL_W + t * scale;
   const step = niceStep(80 / scale);
   const ticks: number[] = [];
@@ -100,6 +133,11 @@ export function TimeChart() {
         <button className="mini" onClick={() => zoomBy(1 / 1.5)}>－</button>
         <button className="mini" onClick={() => zoomBy(1.5)}>＋</button>
         <button className={`mini ${zoom === 'fit' ? 'on' : ''}`} onClick={() => setZoom('fit')}>全体表示</button>
+        {project.units.length > 0 && (
+          <label className="chart-toggle">
+            <input type="checkbox" checked={groupByUnit} onChange={(e) => setGroupByUnit(e.target.checked)} /> ユニットでまとめる
+          </label>
+        )}
         <span className="hint">棒をクリックするとフローのノードを選択。薄い斜線＝エレキ時間、点線＝余裕時間</span>
       </div>
       <div className="chart-scroll" ref={wrapRef} onScroll={(e) => setScrollX((e.target as HTMLDivElement).scrollLeft)}>
@@ -134,8 +172,28 @@ export function TimeChart() {
             <text x={x(span) + 8} y={HEADER_H + AXIS_H - 8} fontSize={10} fill="#64748b">[{unit}]</text>
 
             {/* 行 */}
-            {rows.map((r, ri) => {
-              const y0 = HEADER_H + AXIS_H + ri * ROW_H;
+            {lines.map((ln) => {
+              if (ln.kind === 'unit') {
+                const st = ln.stats;
+                return (
+                  <g key={`u-${st.unitId ?? 'none'}`}>
+                    <rect x={0} y={ln.y} width={W} height={UNIT_H} fill="#eef2ff" />
+                    <line x1={0} x2={W} y1={ln.y} y2={ln.y} stroke="#c7d2fe" />
+                    <text x={LABEL_W + 6} y={ln.y + 12} fontSize={10} fill="#3730a3">
+                      {`稼働 ${fmtTime(st.busy, unit)}　待ち ${fmtTime(st.idle, unit)}　稼働率 ${(st.rate * 100).toFixed(0)}%`}
+                    </text>
+                    <rect x={x(0)} y={ln.y + 17} width={calc.ct * scale} height={8} fill="#e0e7ff" />
+                    {st.busyIntervals.map(([a, b], k) => (
+                      <rect key={k} x={x(a)} y={ln.y + 17} width={Math.max(1, (b - a) * scale)} height={8} fill="#6366f1">
+                        <title>{`${st.name} 稼働 ${fmtTime(a, unit)} → ${fmtTime(b, unit)}`}</title>
+                      </rect>
+                    ))}
+                  </g>
+                );
+              }
+              const r = ln.row;
+              const ri = ln.idx;
+              const y0 = ln.y;
               const yb = y0 + (ROW_H - BAR_H) / 2;
               return (
                 <g key={r.id}>
@@ -200,13 +258,27 @@ export function TimeChart() {
             <g transform={`translate(${scrollX},0)`}>
               <rect x={0} y={HEADER_H} width={LABEL_W} height={H - HEADER_H} fill="#fff" />
               <line x1={LABEL_W} x2={LABEL_W} y1={HEADER_H} y2={H} stroke="#cbd5e1" />
-              {rows.map((r, ri) => {
-                const y0 = HEADER_H + AXIS_H + ri * ROW_H;
+              {lines.map((ln) => {
+                if (ln.kind === 'unit') {
+                  const st = ln.stats;
+                  return (
+                    <g key={`ul-${st.unitId ?? 'none'}`}>
+                      <rect x={0} y={ln.y} width={LABEL_W} height={UNIT_H} fill="#eef2ff" />
+                      <text x={8} y={ln.y + 14} fontSize={12} fontWeight={700} fill="#312e81">
+                        {st.name.length > 13 ? st.name.slice(0, 12) + '…' : st.name}
+                      </text>
+                      <text x={8} y={ln.y + 27} fontSize={10} fill="#4338ca">{`稼働率 ${(st.rate * 100).toFixed(0)}%`}</text>
+                    </g>
+                  );
+                }
+                const r = ln.row;
+                const y0 = ln.y;
+                const indent = grouped ? 10 : 0;
                 return (
                   <g key={r.id}>
-                    <rect x={8} y={y0 + 9} width={10} height={12} fill={r.color} rx={2} />
-                    <text x={24} y={y0 + 19} fontSize={12} fill="#0f172a">
-                      {r.label.length > 14 ? r.label.slice(0, 13) + '…' : r.label}
+                    <rect x={8 + indent} y={y0 + 9} width={10} height={12} fill={r.color} rx={2} />
+                    <text x={24 + indent} y={y0 + 19} fontSize={12} fill="#0f172a">
+                      {r.label.length > 13 ? r.label.slice(0, 12) + '…' : r.label}
                       {r.sub && <tspan fontSize={10} fill="#64748b">{`  ${r.sub}`}</tspan>}
                     </text>
                   </g>

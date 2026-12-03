@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import type { FlowNode, NodeKind, Project } from '../model/types';
+import { defaultSettings, defaultTiming, zeroElec } from '../model/types';
+import { calculate } from './calculate';
+import { nodeUnitId, unionLength, unitStats } from './units';
+
+function node(id: string, kind: NodeKind, sec = 0, extra: Partial<FlowNode> = {}): FlowNode {
+  return { id, kind, label: id, position: { x: 0, y: 0 }, timing: { ...defaultTiming(kind), fixed: sec, elecMode: 'none' }, ...extra };
+}
+
+// 供給ユニット: F(1s) → 工程P(2s)  /  移載ユニット: A(1.5s) と B(1s) を並列（重なり）→ C(0.5s)
+function project(): Project {
+  const e = (s: string, t: string, i: number) => ({ id: `e${i}`, source: s, target: t, kind: 'flow' as const });
+  return {
+    version: 1,
+    name: 't',
+    units: [
+      { id: 'uF', name: '供給' },
+      { id: 'uT', name: '移載' },
+    ],
+    actuators: [
+      { id: 'af', name: '供給シリンダ', kind: 'cylinder', unitId: 'uF' },
+      { id: 'aa', name: 'Z', kind: 'cylinder', unitId: 'uT' },
+      { id: 'ab', name: 'X', kind: 'servo', unitId: 'uT' },
+      { id: 'ax', name: '未割当', kind: 'other' },
+    ],
+    nodes: [
+      node('S', 'start'),
+      node('F', 'action', 1, { actuatorId: 'af' }),
+      node('P', 'process', 2, { unitId: 'uF' }),
+      node('A', 'action', 1.5, { actuatorId: 'aa' }),
+      node('B', 'action', 1, { actuatorId: 'ab' }),
+      node('C', 'action', 0.5, { actuatorId: 'aa' }),
+      node('X', 'action', 0.2, { actuatorId: 'ax' }),
+      node('E', 'end'),
+    ],
+    edges: [e('S', 'F', 1), e('F', 'P', 2), e('P', 'E', 3), e('S', 'A', 4), e('S', 'B', 5), e('A', 'C', 6), e('B', 'C', 7), e('C', 'X', 8), e('X', 'E', 9)],
+    settings: { ...defaultSettings(), elecDefaults: zeroElec() },
+  };
+}
+
+describe('ユニット', () => {
+  it('区間の和集合', () => {
+    expect(unionLength([[0, 1], [0.5, 2], [3, 4]], 0, 10)).toBeCloseTo(3);
+    expect(unionLength([[0, 5]], 1, 3)).toBeCloseTo(2);
+    expect(unionLength([], 0, 1)).toBe(0);
+  });
+
+  it('動作ノードはアクチュエータのユニット、工程はノードのユニット', () => {
+    const p = project();
+    expect(nodeUnitId(p.nodes.find((n) => n.id === 'A')!, p)).toBe('uT');
+    expect(nodeUnitId(p.nodes.find((n) => n.id === 'P')!, p)).toBe('uF');
+    expect(nodeUnitId(p.nodes.find((n) => n.id === 'X')!, p)).toBeUndefined();
+  });
+
+  it('稼働・待ち・稼働率', () => {
+    const p = project();
+    const c = calculate(p);
+    expect(c.ct).toBeCloseTo(3); // 供給 1+2 = 3、移載 1.5+0.5+0.2 = 2.2
+    const s = unitStats(p, c);
+    const feed = s.find((x) => x.unitId === 'uF')!;
+    const trans = s.find((x) => x.unitId === 'uT')!;
+    expect(feed.busy).toBeCloseTo(3);
+    expect(feed.rate).toBeCloseTo(1);
+    // 移載：A[0,1.5] と B[0,1] は重なる → 1.5、C[1.5,2.0] → 合計 2.0
+    expect(trans.busy).toBeCloseTo(2.0);
+    expect(trans.idle).toBeCloseTo(1.0);
+    expect(trans.count).toBe(3);
+    // 未割当の動作は最後にまとまる
+    expect(s[s.length - 1].unitId).toBeNull();
+    expect(s[s.length - 1].busy).toBeCloseTo(0.2);
+  });
+});

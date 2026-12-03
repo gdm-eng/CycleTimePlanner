@@ -9,6 +9,7 @@ export function normalizeProject(raw: unknown): Project {
   return {
     version: 1,
     name: p.name ?? base.name,
+    units: p.units ?? [],
     actuators: p.actuators ?? [],
     nodes: p.nodes.map((n) => {
       const t = defaultTiming(n.kind);

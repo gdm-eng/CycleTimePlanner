@@ -29,6 +29,7 @@ function project(nodes: FlowNode[], edges: FlowEdge[], stay = 1): Project {
   return {
     version: 1,
     name: 't',
+    units: [],
     actuators: [],
     nodes,
     edges,

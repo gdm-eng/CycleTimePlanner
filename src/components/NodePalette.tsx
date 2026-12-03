@@ -1,9 +1,7 @@
 import { useReactFlow } from '@xyflow/react';
-import type { ActuatorKind, NodeKind } from '../model/types';
-import { ACTUATOR_KIND_LABEL } from '../model/types';
+import type { NodeKind } from '../model/types';
 import { useStore } from '../store/projectStore';
 import { DND_TYPE } from './FlowCanvas';
-import { TextField } from './fields';
 
 const ITEMS: { kind: NodeKind; label: string; hint: string }[] = [
   { kind: 'action', label: '▭ 動作', hint: 'アクチュエータの1動作（シリンダ前進、サーボ移動など）' },
@@ -46,44 +44,12 @@ export function NodePalette() {
           {it.label}
         </div>
       ))}
-      <ActuatorList />
       <div className="legend">
         <h3>凡例</h3>
         <div><span className="lg lg-crit" /> クリティカルパス（CTを決めている経路）</div>
         <div><span className="lg lg-sig" /> インターロック信号</div>
         <div><span className="lg lg-off" /> 計算に使わない分岐</div>
       </div>
-    </div>
-  );
-}
-
-function ActuatorList() {
-  const actuators = useStore((s) => s.project.actuators);
-  const { addActuator, updateActuator, removeActuator } = useStore.getState();
-  return (
-    <div className="actuators">
-      <h3>
-        アクチュエータ <button className="mini" onClick={() => addActuator()}>＋追加</button>
-      </h3>
-      {actuators.length === 0 && <p className="hint">タイムチャートの行になります。まず追加してください。</p>}
-      {actuators.map((a) => (
-        <div key={a.id} className="act-row">
-          <input type="color" value={a.color ?? '#2563eb'} onChange={(e) => updateActuator(a.id, { color: e.target.value })} />
-          <TextField value={a.name} onChange={(v) => updateActuator(a.id, { name: v })} />
-          <select value={a.kind} onChange={(e) => updateActuator(a.id, { kind: e.target.value as ActuatorKind })}>
-            {Object.entries(ACTUATOR_KIND_LABEL).map(([k, v]) => (
-              <option key={k} value={k}>{v}</option>
-            ))}
-          </select>
-          <button
-            className="mini danger"
-            title="削除"
-            onClick={() => confirm(`「${a.name}」を削除しますか？`) && removeActuator(a.id)}
-          >
-            ×
-          </button>
-        </div>
-      ))}
     </div>
   );
 }
