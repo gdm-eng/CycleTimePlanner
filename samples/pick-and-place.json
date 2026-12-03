@@ -18,14 +18,14 @@
   "actuators": [
     {
       "id": "a_feed",
-      "name": "供給シリンダ",
+      "name": "供給シリンダー",
       "kind": "cylinder",
       "color": "#2563eb",
       "unitId": "u_feed"
     },
     {
       "id": "a_z",
-      "name": "Z軸シリンダ",
+      "name": "Z軸シリンダー",
       "kind": "cylinder",
       "color": "#16a34a",
       "unitId": "u_trans"

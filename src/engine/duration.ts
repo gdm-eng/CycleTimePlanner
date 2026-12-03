@@ -7,7 +7,7 @@ export interface NodeDuration {
   pre: number;
   /** 本体の時間（機械が動いている時間） */
   body: number;
-  /** 動作後のエレキ時間（センサ応答） */
+  /** 動作後のエレキ時間（センサー応答） */
   post: number;
   total: number;
   /** 計算できなかった理由 */

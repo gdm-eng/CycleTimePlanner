@@ -203,7 +203,7 @@ describe('calculate', () => {
     expect(r.lt).toBeCloseTo(8);
   });
 
-  it('同じアクチュエータの同時動作を警告', () => {
+  it('同じアクチュエーターの同時動作を警告', () => {
     const a = node('A', 'action', 1, { actuatorId: 'X' });
     const b = node('B', 'action', 1, { actuatorId: 'X' });
     const r = calculate(project([node('S', 'start'), a, b, node('E', 'end')], [edge('S', 'A'), edge('S', 'B'), edge('A', 'E'), edge('B', 'E')]));

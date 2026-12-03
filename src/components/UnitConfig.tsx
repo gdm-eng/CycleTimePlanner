@@ -5,7 +5,7 @@ import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
 import { TextField } from './fields';
 
-/** 下パネル「ユニット構成」：ユニットごとのカードに、所属するアクチュエータと工程・待ち・分岐ノードを並べる */
+/** 下パネル「ユニット構成」：ユニットごとのカードに、所属するアクチュエーターと工程・待ち・分岐ノードを並べる */
 export function UnitConfig() {
   const project = useStore((s) => s.project);
   const { addUnit, renameUnit, moveUnit, removeUnit, addActuator, updateActuator, removeActuator, updateNode, select } = useStore.getState();
@@ -15,7 +15,7 @@ export function UnitConfig() {
   const units = project.units;
   const validId = (id?: string) => (id && units.some((u) => u.id === id) ? id : '');
 
-  // アクチュエータを持たない、ユニットを個別に選ぶノード
+  // アクチュエーターを持たない、ユニットを個別に選ぶノード
   const loose = project.nodes.filter((n) => n.kind === 'process' || n.kind === 'wait' || n.kind === 'decision');
 
   const UnitSelect = ({ value, onChange }: { value: string; onChange: (id: string | undefined) => void }) => (
@@ -36,7 +36,7 @@ export function UnitConfig() {
     <div className="unit-config">
       <div className="chart-tools">
         <button className="mini" onClick={() => addUnit()}>＋ ユニットを追加</button>
-        <span className="hint">アクチュエータはタイムチャートの行になります。所属を選ぶと、その動作ノードもそのユニットに入ります。工程・待ち・分岐ノードは個別に選びます。</span>
+        <span className="hint">アクチュエーターはタイムチャートの行になります。所属を選ぶと、その動作ノードもそのユニットに入ります。工程・待ち・分岐ノードは個別に選びます。</span>
       </div>
       <div className="unit-cards">
         {columns.map((col, i) => {
@@ -71,7 +71,7 @@ export function UnitConfig() {
                 </div>
               )}
 
-              <div className="unit-card-sec">アクチュエータ</div>
+              <div className="unit-card-sec">アクチュエーター</div>
               {acts.length === 0 && <div className="muted small">（なし）</div>}
               {acts.map((a) => (
                 <div key={a.id} className="act-member">
@@ -80,7 +80,7 @@ export function UnitConfig() {
                   <button
                     className="mini danger"
                     title="削除"
-                    onClick={() => confirm(`「${a.name}」を削除しますか？（このアクチュエータの動作ノードは未割当になります）`) && removeActuator(a.id)}
+                    onClick={() => confirm(`「${a.name}」を削除しますか？（このアクチュエーターの動作ノードは未割当になります）`) && removeActuator(a.id)}
                   >
                     ×
                   </button>
@@ -94,7 +94,7 @@ export function UnitConfig() {
                   </div>
                 </div>
               ))}
-              <button className="mini add-act" onClick={() => addActuator({ unitId: col.id || undefined })}>＋ アクチュエータ</button>
+              <button className="mini add-act" onClick={() => addActuator({ unitId: col.id || undefined })}>＋ アクチュエーター</button>
 
               <div className="unit-card-sec">工程・待ち・分岐</div>
               {nodes.length === 0 && <div className="muted small">（なし）</div>}

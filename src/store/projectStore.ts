@@ -158,7 +158,7 @@ export const useStore = create<State>()(
           mut((q) =>
             q.actuators.push({
               id,
-              name: a?.name ?? `アクチュエータ${p.actuators.length + 1}`,
+              name: a?.name ?? `アクチュエーター${p.actuators.length + 1}`,
               kind: a?.kind ?? 'cylinder',
               color: a?.color ?? ACTUATOR_COLORS[p.actuators.length % ACTUATOR_COLORS.length],
               unitId: a?.unitId,
@@ -213,7 +213,7 @@ export const useStore = create<State>()(
   ),
 );
 
-// 自動保存（ブラウザ内）
+// 自動保存（ブラウザー内）
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 useStore.subscribe((s, prev) => {
   if (s.project === prev.project) return;

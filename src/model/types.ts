@@ -24,7 +24,7 @@ export interface Actuator {
   name: string;
   kind: ActuatorKind;
   color?: string;
-  /** 所属ユニット。動作ノードはアクチュエータのユニットに属する */
+  /** 所属ユニット。動作ノードはアクチュエーターのユニットに属する */
   unitId?: string;
 }
 
@@ -32,8 +32,8 @@ export interface Actuator {
 export interface ElecTimes {
   comm: number; // 通信遅延
   scan: number; // PLCスキャン
-  valve: number; // バルブ／ドライバ応答
-  sensor: number; // センサ応答（動作後）
+  valve: number; // バルブ／ドライバー応答
+  sensor: number; // センサー応答（動作後）
   other: number; // その他
 }
 
@@ -71,7 +71,7 @@ export interface FlowNode {
   loopStartId?: string;
   /** marker: 投入 / 排出 */
   marker?: 'in' | 'out';
-  /** 工程・待ち・分岐ノードの所属ユニット（動作ノードはアクチュエータから決まるので使わない） */
+  /** 工程・待ち・分岐ノードの所属ユニット（動作ノードはアクチュエーターから決まるので使わない） */
   unitId?: string;
   note?: string;
 }
@@ -117,9 +117,9 @@ export const KIND_LABEL: Record<NodeKind, string> = {
 };
 
 export const ACTUATOR_KIND_LABEL: Record<ActuatorKind, string> = {
-  cylinder: 'シリンダ',
+  cylinder: 'シリンダー',
   servo: 'サーボ',
-  motor: 'モータ',
+  motor: 'モーター',
   vacuum: '吸着',
   other: 'その他',
 };

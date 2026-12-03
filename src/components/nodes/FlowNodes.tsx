@@ -33,7 +33,7 @@ export const ActionNode = memo(({ data, selected }: NodeProps<RFNode>) => {
   return (
     <div className={cls(data, selected, `fn fn-${n.kind}`)} style={{ borderLeftColor: n.kind === 'action' ? data.actuatorColor ?? '#94a3b8' : undefined }}>
       <In />
-      {n.kind === 'action' && <div className="fn-sub">{data.actuatorName ?? '（アクチュエータ未設定）'}</div>}
+      {n.kind === 'action' && <div className="fn-sub">{data.actuatorName ?? '（アクチュエーター未設定）'}</div>}
       {n.kind === 'process' && <div className="fn-sub">工程</div>}
       <div className="fn-label">{n.label}</div>
       <div className="fn-time">

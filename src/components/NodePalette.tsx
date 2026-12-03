@@ -4,7 +4,7 @@ import { useStore } from '../store/projectStore';
 import { DND_TYPE, placeAtCenter } from './FlowCanvas';
 
 const ITEMS: { kind: NodeKind; label: string; hint: string }[] = [
-  { kind: 'action', label: '▭ 動作', hint: 'アクチュエータの1動作（シリンダ前進、サーボ移動など）' },
+  { kind: 'action', label: '▭ 動作', hint: 'アクチュエーターの1動作（シリンダー前進、サーボ移動など）' },
   { kind: 'process', label: '▭ 工程', hint: '工程をまとめて時間だけ入れる' },
   { kind: 'decision', label: '◇ 条件分岐', hint: 'OK/NG などで経路が分かれる。計算に使う出口を選ぶ' },
   { kind: 'wait', label: '⏸ インターロック待ち', hint: '他の動作の完了を待つ。横の口に信号線をつなぐ' },

@@ -34,7 +34,7 @@ export function NodeTable() {
             <th>名前</th>
             <th>種類</th>
             <th>ユニット</th>
-            <th>アクチュエータ</th>
+            <th>アクチュエーター</th>
             <th>入れ方</th>
             <th>時間 / ストローク・速度・加速度・減速度</th>
             <th>エレキ</th>
@@ -57,7 +57,7 @@ export function NodeTable() {
                 <td className="muted">{KIND_LABEL[n.kind]}</td>
                 <td>
                   {n.kind === 'action' ? (
-                    <span className="muted" title="アクチュエータのユニット">{unitName(nodeUnitId(n, project)) ?? '—'}</span>
+                    <span className="muted" title="アクチュエーターのユニット">{unitName(nodeUnitId(n, project)) ?? '—'}</span>
                   ) : (
                     <select value={n.unitId ?? ''} onChange={(e) => updateNode(n.id, { unitId: e.target.value || undefined })}>
                       <option value="">—</option>

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-/** プロジェクトに入れない、このブラウザだけの表示の好み（localStorage に保存） */
+/** プロジェクトに入れない、このブラウザーだけの表示の好み（localStorage に保存） */
 const KEY = 'timechart-tool:prefs';
 
 interface Prefs {

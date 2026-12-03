@@ -11,9 +11,9 @@ import { NumField, TextField, TimeField } from './fields';
 const ELEC_LABELS: [keyof ElecTimes, string, string][] = [
   ['comm', '通信遅延', '動作前'],
   ['scan', 'PLCスキャン', '動作前'],
-  ['valve', 'バルブ/ドライバ応答', '動作前'],
+  ['valve', 'バルブ/ドライバー応答', '動作前'],
   ['other', 'その他', '動作前'],
-  ['sensor', 'センサ応答', '動作後'],
+  ['sensor', 'センサー応答', '動作後'],
 ];
 
 export function PropertyPanel() {
@@ -48,12 +48,12 @@ function NodeProps({ node }: { node: FlowNode }) {
 
       {node.kind === 'action' && (
         <label className="row">
-          <span>アクチュエータ</span>
+          <span>アクチュエーター</span>
           <select
             value={node.actuatorId ?? ''}
             onChange={(e) => {
               if (e.target.value === '__new') {
-                // 名前は左のアクチュエータ一覧で変更できる
+                // 名前は左のアクチュエーター一覧で変更できる
                 updateNode(node.id, { actuatorId: addActuator() });
               } else updateNode(node.id, { actuatorId: e.target.value || undefined });
             }}
@@ -70,8 +70,8 @@ function NodeProps({ node }: { node: FlowNode }) {
       {node.kind === 'action' && (
         <div className="row">
           <span>ユニット</span>
-          <span className={unitId ? '' : 'muted'} title="アクチュエータのユニットに従います（左のアクチュエータ一覧で変更）">
-            {unitName ?? '未設定'}<small className="muted">（アクチュエータから）</small>
+          <span className={unitId ? '' : 'muted'} title="アクチュエーターのユニットに従います（左のアクチュエーター一覧で変更）">
+            {unitName ?? '未設定'}<small className="muted">（アクチュエーターから）</small>
           </span>
         </div>
       )}
@@ -292,7 +292,7 @@ function ViewPrefs() {
   const setPref = usePrefs((s) => s.setPref);
   return (
     <fieldset>
-      <legend>操作（このブラウザだけの設定）</legend>
+      <legend>操作（このブラウザーだけの設定）</legend>
       <label className="chart-toggle">
         <input type="checkbox" checked={invert} onChange={(e) => setPref({ invertWheelZoom: e.target.checked })} />
         ホイールを手前に回すと拡大（ズームの向きを逆にする）

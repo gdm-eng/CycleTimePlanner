@@ -1,7 +1,7 @@
 import type { FlowNode, Project } from '../model/types';
 import type { CalcResult } from './calculate';
 
-/** ノードの所属ユニット。動作ノードはアクチュエータのユニット、それ以外はノード自身の設定 */
+/** ノードの所属ユニット。動作ノードはアクチュエーターのユニット、それ以外はノード自身の設定 */
 export function nodeUnitId(node: FlowNode, project: Project): string | undefined {
   const id = node.kind === 'action' ? project.actuators.find((a) => a.id === node.actuatorId)?.unitId : node.unitId;
   return id && project.units.some((u) => u.id === id) ? id : undefined;

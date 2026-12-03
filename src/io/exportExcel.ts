@@ -31,7 +31,7 @@ function timetableRows(p: Project, c: CalcResult) {
       動作: i.label,
       種類: i.kind === 'marker' ? (i.marker === 'out' ? '排出' : '投入') : KIND_LABEL[i.kind],
       ユニット: unitOf(i.origId),
-      アクチュエータ: i.actuatorId ? acts.get(i.actuatorId) ?? '' : '',
+      アクチュエーター: i.actuatorId ? acts.get(i.actuatorId) ?? '' : '',
       回目: i.iter.join('-'),
       '開始[s]': r4(i.start),
       '終了[s]': r4(i.end),
@@ -56,7 +56,7 @@ function settingRows(p: Project) {
         動作: n.label,
         種類: KIND_LABEL[n.kind],
         ユニット: unitOf(n.id),
-        アクチュエータ: n.actuatorId ? acts.get(n.actuatorId) ?? '' : '',
+        アクチュエーター: n.actuatorId ? acts.get(n.actuatorId) ?? '' : '',
         時間の入れ方: calc ? '計算' : '固定値',
         '固定値[s]': calc ? '' : n.timing.fixed,
         'ストローク[mm]': calc ? n.timing.calc.stroke : '',
@@ -85,8 +85,8 @@ export function exportExcel(p: Project, c: CalcResult) {
     ['エレキ共通設定[s]'],
     ['通信遅延', p.settings.elecDefaults.comm],
     ['PLCスキャン', p.settings.elecDefaults.scan],
-    ['バルブ/ドライバ応答', p.settings.elecDefaults.valve],
-    ['センサ応答', p.settings.elecDefaults.sensor],
+    ['バルブ/ドライバー応答', p.settings.elecDefaults.valve],
+    ['センサー応答', p.settings.elecDefaults.sensor],
     ['その他', p.settings.elecDefaults.other],
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), 'サマリ');

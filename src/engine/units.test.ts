@@ -19,7 +19,7 @@ function project(): Project {
       { id: 'uT', name: '移載' },
     ],
     actuators: [
-      { id: 'af', name: '供給シリンダ', kind: 'cylinder', unitId: 'uF' },
+      { id: 'af', name: '供給シリンダー', kind: 'cylinder', unitId: 'uF' },
       { id: 'aa', name: 'Z', kind: 'cylinder', unitId: 'uT' },
       { id: 'ab', name: 'X', kind: 'servo', unitId: 'uT' },
       { id: 'ax', name: '未割当', kind: 'other' },
@@ -46,7 +46,7 @@ describe('ユニット', () => {
     expect(unionLength([], 0, 1)).toBe(0);
   });
 
-  it('動作ノードはアクチュエータのユニット、工程はノードのユニット', () => {
+  it('動作ノードはアクチュエーターのユニット、工程はノードのユニット', () => {
     const p = project();
     expect(nodeUnitId(p.nodes.find((n) => n.id === 'A')!, p)).toBe('uT');
     expect(nodeUnitId(p.nodes.find((n) => n.id === 'P')!, p)).toBe('uF');

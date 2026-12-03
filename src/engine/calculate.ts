@@ -23,7 +23,7 @@ export function calculate(project: Project): CalcResult {
     const d = nodeDuration(n, project.settings);
     if (d.error) issues.push({ level: 'warn', message: `「${n.label}」: ${d.error}`, nodeId: n.id });
     if (n.kind === 'action' && !n.actuatorId) {
-      issues.push({ level: 'warn', message: `「${n.label}」にアクチュエータが割り当てられていません`, nodeId: n.id });
+      issues.push({ level: 'warn', message: `「${n.label}」にアクチュエーターが割り当てられていません`, nodeId: n.id });
     }
   }
 
@@ -49,7 +49,7 @@ export function calculate(project: Project): CalcResult {
     if (outTime < inTime) issues.push({ level: 'warn', message: '排出が投入より先に起きています。滞在サイクル数を確認してください' });
   }
 
-  // 同じアクチュエータの動作が重なっていないか
+  // 同じアクチュエーターの動作が重なっていないか
   const byAct = new Map<string, ScheduledItem[]>();
   for (const i of items) {
     if (!i.actuatorId || i.end - i.start <= 0) continue;
