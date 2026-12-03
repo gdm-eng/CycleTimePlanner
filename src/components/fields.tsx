@@ -48,10 +48,16 @@ export function NumField({
 
 const round = (x: number) => Math.round(x * 1e6) / 1e6;
 
+/** 時間入力の矢印キー・ホイール・スピンの増減幅（0.1 s） */
+export const TIME_STEP_S = 0.1;
+/** エレキ時間の増減幅（0.001 s） */
+export const ELEC_STEP_S = 0.001;
+
 /** 表示単位（s / ms）に合わせた時間入力 */
-export function TimeField(props: { value: number; onChange: (v: number) => void; width?: number; title?: string }) {
+export function TimeField({ stepS = TIME_STEP_S, ...props }: { value: number; onChange: (v: number) => void; width?: number; title?: string; /** 増減幅 [s] */ stepS?: number }) {
   const unit = useStore((s) => s.project.settings.displayUnit);
-  return <NumField {...props} unit={unit} scale={unit === 'ms' ? 1000 : 1} />;
+  const scale = unit === 'ms' ? 1000 : 1;
+  return <NumField {...props} unit={unit} scale={scale} step={round(stepS * scale)} />;
 }
 
 export function TextField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {

@@ -7,7 +7,7 @@ import { usePrefs } from '../store/uiPrefs';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
 import { BulkPanel } from './BulkPanel';
-import { NumField, TextField, TimeField } from './fields';
+import { ELEC_STEP_S, NumField, TextField, TimeField } from './fields';
 
 const ELEC_LABELS: [keyof ElecTimes, string, string][] = [
   ['pre', '動作前の遅れ', '通信・PLCスキャン・バルブ/ドライバー応答など'],
@@ -198,7 +198,7 @@ function NodeProps({ node }: { node: FlowNode }) {
             ELEC_LABELS.map(([k, label, when]) => (
               <label className="row" key={k}>
                 <span title={when}>{label}</span>
-                <TimeField value={t.elec[k]} onChange={(v) => setElec({ [k]: v })} />
+                <TimeField stepS={ELEC_STEP_S} value={t.elec[k]} onChange={(v) => setElec({ [k]: v })} />
               </label>
             ))}
           {t.elecMode === 'default' && <p className="hint">プロジェクト設定の値を使います（何も選んでいない状態で右パネルに表示）</p>}
@@ -325,7 +325,7 @@ function ProjectSettingsPanel() {
         {ELEC_LABELS.map(([k, label, when]) => (
           <label className="row" key={k}>
             <span title={when}>{label}</span>
-            <TimeField value={s.elecDefaults[k]} onChange={(v) => updateSettings({ elecDefaults: { ...s.elecDefaults, [k]: v } })} />
+            <TimeField stepS={ELEC_STEP_S} value={s.elecDefaults[k]} onChange={(v) => updateSettings({ elecDefaults: { ...s.elecDefaults, [k]: v } })} />
           </label>
         ))}
         <p className="hint">動作前＝通信・PLCスキャン・バルブ/ドライバー応答など、動作後＝センサー応答など。「共通設定」を選んだ動作すべてに足されます。</p>

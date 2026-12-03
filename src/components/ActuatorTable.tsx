@@ -4,7 +4,7 @@ import type { Actuator, ActuatorKind, ElecMode, FlowNode, Timing } from '../mode
 import { ACTUATOR_KIND_LABEL, DEFAULT_ACTUATOR_COLOR, defaultTiming } from '../model/types';
 import { useStore } from '../store/projectStore';
 import { fmtTime } from '../store/useCalc';
-import { NumField, TextField, TimeField } from './fields';
+import { ELEC_STEP_S, NumField, TextField, TimeField } from './fields';
 
 type SortKey = 'unit' | 'name' | 'kind' | 'total' | 'uses';
 
@@ -156,8 +156,8 @@ export function ActuatorTable() {
                     </select>
                     {t.elecMode === 'custom' && (
                       <>
-                        <TimeField width={50} value={t.elec.pre} title="動作前" onChange={(v) => setT(a, { elec: { ...t.elec, pre: v } })} />
-                        <TimeField width={50} value={t.elec.post} title="動作後" onChange={(v) => setT(a, { elec: { ...t.elec, post: v } })} />
+                        <TimeField width={50} stepS={ELEC_STEP_S} value={t.elec.pre} title="動作前" onChange={(v) => setT(a, { elec: { ...t.elec, pre: v } })} />
+                        <TimeField width={50} stepS={ELEC_STEP_S} value={t.elec.post} title="動作後" onChange={(v) => setT(a, { elec: { ...t.elec, post: v } })} />
                       </>
                     )}
                   </td>

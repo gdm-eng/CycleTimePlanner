@@ -3,6 +3,7 @@ import type { ElecMode, FlowNode, MotionParams } from '../model/types';
 import { KIND_LABEL, TIMED_KINDS, UNIT_KINDS } from '../model/types';
 import { copySelection, pasteClip } from '../store/clipboard';
 import { useStore } from '../store/projectStore';
+import { TIME_STEP_S } from './fields';
 
 /** 複数のノードを選んだときの右パネル：共通の項目をまとめて変える */
 export function BulkPanel({ ids }: { ids: string[] }) {
@@ -95,7 +96,7 @@ export function BulkPanel({ ids }: { ids: string[] }) {
           <legend>時間（固定値のノード {ownFixed.length}個）</legend>
           <label className="row">
             <span>時間</span>
-            <Mixed values={ownFixed.map((n) => n.timing.fixed)} unit={unit} scale={timeScale} onSet={(v) => editNodes(idsOf(ownFixed), (n) => void (n.timing.fixed = v))} />
+            <Mixed values={ownFixed.map((n) => n.timing.fixed)} unit={unit} scale={timeScale} step={TIME_STEP_S * timeScale} onSet={(v) => editNodes(idsOf(ownFixed), (n) => void (n.timing.fixed = v))} />
           </label>
         </fieldset>
       )}
@@ -105,8 +106,8 @@ export function BulkPanel({ ids }: { ids: string[] }) {
           <legend>ストロークから計算（{ownCalc.length}個）</legend>
           <label className="row"><span>ストローク</span><Mixed values={ownCalc.map((n) => n.timing.calc.stroke)} unit="mm" onSet={(v) => setCalc('stroke', v)} /></label>
           <label className="row"><span>最高速度</span><Mixed values={ownCalc.map((n) => n.timing.calc.vmax)} unit="mm/s" onSet={(v) => setCalc('vmax', v)} /></label>
-          <label className="row"><span>加減速度</span><Mixed values={ownCalc.map((n) => n.timing.calc.accel)} unit="G" onSet={(v) => setCalc('accel', v)} /></label>
-          <label className="row"><span>整定時間</span><Mixed values={ownCalc.map((n) => n.timing.calc.settle)} unit={unit} scale={timeScale} onSet={(v) => setCalc('settle', v)} /></label>
+          <label className="row"><span>加減速度</span><Mixed values={ownCalc.map((n) => n.timing.calc.accel)} unit="G" step={0.1} onSet={(v) => setCalc('accel', v)} /></label>
+          <label className="row"><span>整定時間</span><Mixed values={ownCalc.map((n) => n.timing.calc.settle)} unit={unit} scale={timeScale} step={TIME_STEP_S * timeScale} onSet={(v) => setCalc('settle', v)} /></label>
         </fieldset>
       )}
 
@@ -138,7 +139,7 @@ export function BulkPanel({ ids }: { ids: string[] }) {
           <legend>動作後の待ち（動作 {actions.length}個）</legend>
           <label className="row">
             <span>待ち時間</span>
-            <Mixed values={actions.map((n) => n.dwell ?? 0)} unit={unit} scale={timeScale} onSet={(v) => editNodes(idsOf(actions), (n) => void (n.dwell = v))} />
+            <Mixed values={actions.map((n) => n.dwell ?? 0)} unit={unit} scale={timeScale} step={TIME_STEP_S * timeScale} onSet={(v) => editNodes(idsOf(actions), (n) => void (n.dwell = v))} />
           </label>
           <label className="row">
             <span>理由</span>
@@ -170,7 +171,7 @@ export function BulkPanel({ ids }: { ids: string[] }) {
 const round = (x: number) => Math.round(x * 1e6) / 1e6;
 
 /** 値がそろっていれば表示し、混在なら空欄。確定した値を全部に入れる */
-function Mixed({ values, unit, scale = 1, onSet }: { values: number[]; unit?: string; scale?: number; onSet: (v: number) => void }) {
+function Mixed({ values, unit, scale = 1, step, onSet }: { values: number[]; unit?: string; scale?: number; step?: number; onSet: (v: number) => void }) {
   const same = values.length > 0 && values.every((v) => Math.abs(v - values[0]) < 1e-12);
   const shown = same ? String(round(values[0] * scale)) : '';
   const [text, setText] = useState(shown);
@@ -184,7 +185,7 @@ function Mixed({ values, unit, scale = 1, onSet }: { values: number[]; unit?: st
     <span className="numfield">
       <input
         type="number"
-        step="any"
+        step={step ?? 'any'}
         value={text}
         placeholder={same ? undefined : '混在'}
         onChange={(e) => setText(e.target.value)}
