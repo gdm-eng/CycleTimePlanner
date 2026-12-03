@@ -1,4 +1,5 @@
 import type { MotionParams } from '../model/types';
+import { G_MM_S2 } from '../model/types';
 
 export interface MotionResult {
   time: number; // s（整定時間込み）
@@ -7,8 +8,8 @@ export interface MotionResult {
 }
 
 /**
- * 台形速度プロファイルで移動時間を求める。
- * 加速度・減速度が 0 以下の場合は「瞬時に加減速できる」とみなす。
+ * 台形速度プロファイルで移動時間を求める。加速と減速は同じ加減速度（G）。
+ * 加減速度が 0 以下の場合は「瞬時に加減速できる」とみなす。
  * 最高速度に届かない短い距離は三角形プロファイルになる。
  */
 export function motionTime(p: MotionParams): MotionResult {
@@ -18,8 +19,8 @@ export function motionTime(p: MotionParams): MotionResult {
   if (s === 0) return { time: settle, profile: 'constant', peakVelocity: 0 };
   if (!(v > 0)) return { time: NaN, profile: 'invalid', peakVelocity: 0 };
 
-  const a = p.accel > 0 ? p.accel : Infinity;
-  const d = p.decel > 0 ? p.decel : Infinity;
+  const a = p.accel > 0 ? p.accel * G_MM_S2 : Infinity;
+  const d = a;
   const sAcc = (v * v) / (2 * a);
   const sDec = (v * v) / (2 * d);
 

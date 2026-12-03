@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FlowEdge, FlowNode, NodeKind, Project } from '../model/types';
-import { defaultSettings, defaultTiming, zeroElec } from '../model/types';
+import { defaultSettings, defaultTiming, G_MM_S2, zeroElec } from '../model/types';
 import { motionTime } from './motion';
 import { calculate } from './calculate';
 
@@ -41,21 +41,21 @@ const item = (r: ReturnType<typeof calculate>, key: string) => r.items.find((i) 
 describe('motionTime', () => {
   it('台形プロファイル', () => {
     // v=500, a=d=5000 → 加減速それぞれ 0.1s・25mm、定速 50mm → 0.1s。合計 0.3s
-    const r = motionTime({ stroke: 100, vmax: 500, accel: 5000, decel: 5000, settle: 0 });
+    const r = motionTime({ stroke: 100, vmax: 500, accel: 5000 / G_MM_S2, settle: 0 });
     expect(r.profile).toBe('trapezoid');
     expect(r.time).toBeCloseTo(0.3, 9);
   });
   it('三角形プロファイル（最高速度に届かない）', () => {
     // s=10, a=d=1000 → vp=sqrt(10000)=100, t=0.2
-    const r = motionTime({ stroke: 10, vmax: 500, accel: 1000, decel: 1000, settle: 0.05 });
+    const r = motionTime({ stroke: 10, vmax: 500, accel: 1000 / G_MM_S2, settle: 0.05 });
     expect(r.profile).toBe('triangle');
     expect(r.time).toBeCloseTo(0.25, 9);
   });
   it('加速度0は瞬時加速', () => {
-    expect(motionTime({ stroke: 100, vmax: 200, accel: 0, decel: 0, settle: 0 }).time).toBeCloseTo(0.5, 9);
+    expect(motionTime({ stroke: 100, vmax: 200, accel: 0, settle: 0 }).time).toBeCloseTo(0.5, 9);
   });
   it('速度0は計算不可', () => {
-    expect(motionTime({ stroke: 100, vmax: 0, accel: 1, decel: 1, settle: 0 }).profile).toBe('invalid');
+    expect(motionTime({ stroke: 100, vmax: 0, accel: 1, settle: 0 }).profile).toBe('invalid');
   });
 });
 

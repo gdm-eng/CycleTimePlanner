@@ -1,4 +1,4 @@
-// すべての時間は秒、距離は mm、速度は mm/s、加速度は mm/s² で保持する
+// すべての時間は秒、距離は mm、速度は mm/s、加減速度は G（1G＝9806.65 mm/s²）で保持する
 
 export type NodeKind =
   | 'start'
@@ -43,8 +43,8 @@ export type ElecMode = 'default' | 'custom' | 'none';
 export interface MotionParams {
   stroke: number; // mm
   vmax: number; // mm/s
-  accel: number; // mm/s²
-  decel: number; // mm/s²
+  /** 加減速度 G（加速・減速とも同じ。0 で瞬時に加減速） */
+  accel: number;
   settle: number; // 整定時間 s
 }
 
@@ -148,12 +148,15 @@ export const UNIT_KINDS: NodeKind[] = ['process', 'wait', 'decision', 'timer'];
 /** アクチュエーターの色の初期値（追加したときは全部この色。色分けしたいときだけ変える） */
 export const DEFAULT_ACTUATOR_COLOR = '#2563eb';
 
+/** 1G [mm/s²] */
+export const G_MM_S2 = 9806.65;
+
 export const zeroElec = (): ElecTimes => ({ pre: 0, post: 0 });
 
 export const defaultTiming = (kind: NodeKind): Timing => ({
   mode: 'fixed',
   fixed: kind === 'action' ? 0.5 : kind === 'process' ? 1 : kind === 'timer' ? 0.1 : 0,
-  calc: { stroke: 100, vmax: 500, accel: 5000, decel: 5000, settle: 0 },
+  calc: { stroke: 100, vmax: 500, accel: 0.5, settle: 0 },
   elecMode: kind === 'action' ? 'default' : 'none',
   elec: zeroElec(),
 });

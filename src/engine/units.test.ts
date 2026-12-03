@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FlowNode, NodeKind, Project } from '../model/types';
 import { defaultSettings, defaultTiming, zeroElec } from '../model/types';
-import { normalizeElec, normalizeProject } from '../model/normalize';
+import { normalizeElec, normalizeMotion, normalizeProject } from '../model/normalize';
 import { calculate } from './calculate';
 import { nodeDuration } from './duration';
 import { nodeUnitId, subtractIntervals, unionLength, unitStats } from './units';
@@ -135,5 +135,15 @@ describe('アクチュエーターの種類の引き継ぎ', () => {
   it('以前の「サーボ」は「電動シリンダー」になる', () => {
     const p = normalizeProject({ nodes: [], actuators: [{ id: 'a', name: 'X', kind: 'servo' }, { id: 'b', name: 'Z', kind: 'cylinder' }] });
     expect(p.actuators.map((a) => a.kind)).toEqual(['electric', 'cylinder']);
+  });
+});
+
+describe('加減速度の引き継ぎ', () => {
+  it('古い mm/s² の加速度・減速度は、遅いほうを G に直す', () => {
+    const fb = { stroke: 100, vmax: 500, accel: 0.5, settle: 0 };
+    const m = normalizeMotion({ stroke: 50, vmax: 300, accel: 9806.65, decel: 4903.325, settle: 0 }, fb);
+    expect(m.accel).toBeCloseTo(0.5);
+    expect('decel' in m).toBe(false);
+    expect(normalizeMotion({ stroke: 50, vmax: 300, accel: 0.8, settle: 0 }, fb).accel).toBe(0.8);
   });
 });

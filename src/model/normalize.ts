@@ -1,5 +1,5 @@
-import type { ElecTimes, Project } from './types';
-import { defaultTiming, emptyProject } from './types';
+import type { ElecTimes, MotionParams, Project } from './types';
+import { defaultTiming, emptyProject, G_MM_S2 } from './types';
 
 const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
 
@@ -14,6 +14,21 @@ export function normalizeElec(raw: unknown, fallback: ElecTimes): ElecTimes {
     return { pre: num(e.comm) + num(e.scan) + num(e.valve) + num(e.other), post: num(e.sensor) };
   }
   return { pre: 'pre' in e ? num(e.pre) : fallback.pre, post: 'post' in e ? num(e.post) : fallback.post };
+}
+
+/**
+ * 移動の条件をそろえる。古い形式（加速度・減速度を mm/s² で別々に持つ）は、
+ * 遅いほうの値を G に直して加減速度として引き継ぐ。
+ */
+export function normalizeMotion(raw: unknown, fallback: MotionParams): MotionParams {
+  const c = { ...fallback, ...((raw ?? {}) as Partial<MotionParams>) } as MotionParams & { decel?: number };
+  if (c.decel !== undefined) {
+    const vals = [c.accel, c.decel].filter((x) => typeof x === 'number' && x > 0);
+    const mm = vals.length ? Math.min(...vals) : 0;
+    const { decel: _, ...rest } = c;
+    return { ...rest, accel: Math.round((mm / G_MM_S2) * 10000) / 10000 };
+  }
+  return c;
 }
 
 /** 読み込んだデータの欠けている項目を補う */
@@ -34,7 +49,7 @@ export function normalizeProject(raw: unknown): Project {
         timing: {
           ...t,
           ...n.timing,
-          calc: { ...t.calc, ...n.timing?.calc },
+          calc: normalizeMotion(n.timing?.calc, t.calc),
           elec: normalizeElec(n.timing?.elec, t.elec),
         },
       };

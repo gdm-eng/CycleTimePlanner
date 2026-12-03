@@ -134,8 +134,7 @@
         "calc": {
           "stroke": 60,
           "vmax": 400,
-          "accel": 4000,
-          "decel": 4000,
+          "accel": 0.4,
           "settle": 0
         },
         "elecMode": "default"
@@ -171,8 +170,7 @@
         "calc": {
           "stroke": 60,
           "vmax": 400,
-          "accel": 4000,
-          "decel": 4000,
+          "accel": 0.4,
           "settle": 0
         },
         "elecMode": "default"
@@ -193,8 +191,7 @@
         "calc": {
           "stroke": 250,
           "vmax": 800,
-          "accel": 8000,
-          "decel": 8000,
+          "accel": 0.8,
           "settle": 0.05
         },
         "elecMode": "default"
@@ -301,8 +298,7 @@
         "calc": {
           "stroke": 200,
           "vmax": 800,
-          "accel": 8000,
-          "decel": 8000,
+          "accel": 0.8,
           "settle": 0.05
         },
         "elecMode": "default"
@@ -338,8 +334,7 @@
         "calc": {
           "stroke": 60,
           "vmax": 400,
-          "accel": 4000,
-          "decel": 4000,
+          "accel": 0.4,
           "settle": 0
         },
         "elecMode": "default"
@@ -392,8 +387,7 @@
         "calc": {
           "stroke": 60,
           "vmax": 400,
-          "accel": 4000,
-          "decel": 4000,
+          "accel": 0.4,
           "settle": 0
         },
         "elecMode": "default"
@@ -414,8 +408,7 @@
         "calc": {
           "stroke": 450,
           "vmax": 800,
-          "accel": 8000,
-          "decel": 8000,
+          "accel": 0.8,
           "settle": 0.05
         },
         "elecMode": "default"

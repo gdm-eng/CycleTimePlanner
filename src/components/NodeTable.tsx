@@ -36,7 +36,7 @@ export function NodeTable() {
             <th>ユニット</th>
             <th>アクチュエーター</th>
             <th>入れ方</th>
-            <th>時間 / ストローク・速度・加速度・減速度</th>
+            <th>時間 / ストローク・速度・加減速度</th>
             <th>エレキ</th>
             <th>動作後の待ち</th>
             <th>合計</th>
@@ -87,8 +87,7 @@ export function NodeTable() {
                     <>
                       <NumField width={56} value={c.stroke} unit="mm" onChange={(v) => updateTiming(n.id, { calc: { ...c, stroke: v } })} />
                       <NumField width={56} value={c.vmax} unit="mm/s" onChange={(v) => updateTiming(n.id, { calc: { ...c, vmax: v } })} />
-                      <NumField width={64} value={c.accel} unit="a" onChange={(v) => updateTiming(n.id, { calc: { ...c, accel: v } })} />
-                      <NumField width={64} value={c.decel} unit="d" onChange={(v) => updateTiming(n.id, { calc: { ...c, decel: v } })} />
+                      <NumField width={56} value={c.accel} unit="G" step={0.1} onChange={(v) => updateTiming(n.id, { calc: { ...c, accel: v } })} />
                     </>
                   ) : (
                     <TimeField width={70} value={n.timing.fixed} onChange={(v) => updateTiming(n.id, { fixed: v })} />

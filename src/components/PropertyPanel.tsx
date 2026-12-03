@@ -220,8 +220,7 @@ function MotionFields({ p, set, unit }: { p: MotionParams; set: (x: Partial<Moti
     <>
       <label className="row"><span>ストローク</span><NumField value={p.stroke} unit="mm" onChange={(v) => set({ stroke: v })} /></label>
       <label className="row"><span>最高速度</span><NumField value={p.vmax} unit="mm/s" onChange={(v) => set({ vmax: v })} /></label>
-      <label className="row"><span>加速度</span><NumField value={p.accel} unit="mm/s²" onChange={(v) => set({ accel: v })} title="0 にすると瞬時加速" /></label>
-      <label className="row"><span>減速度</span><NumField value={p.decel} unit="mm/s²" onChange={(v) => set({ decel: v })} title="0 にすると瞬時減速" /></label>
+      <label className="row"><span>加減速度</span><NumField value={p.accel} unit="G" step={0.1} onChange={(v) => set({ accel: v })} title="加速・減速とも同じ値。1G＝9806.65 mm/s²。0 にすると瞬時に加減速" /></label>
       <label className="row"><span>整定時間</span><TimeField value={p.settle} onChange={(v) => set({ settle: v })} /></label>
       <p className="hint">
         {r.profile === 'invalid'

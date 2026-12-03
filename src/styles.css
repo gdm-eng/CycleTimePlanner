@@ -167,7 +167,12 @@ h3 { margin: 12px 0 6px; font-size: 13px; display: flex; align-items: center; ga
 .node-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .node-table .crit { color: var(--crit); text-align: center; }
 .node-table .nowrap { white-space: nowrap; }
-.node-table .numfield input { width: 70px; }
+.node-table .numfield input { width: 70px; -moz-appearance: textfield; appearance: textfield; padding-right: 4px; }
+.node-table .numfield input::-webkit-inner-spin-button,
+.node-table .numfield input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* 単位がどの入力のものか分かるよう、入力どうしの間を空ける */
+.node-table .numfield { gap: 2px; margin-right: 12px; }
+.node-table .numfield:last-child { margin-right: 0; }
 
 /* ユニット */
 .act-sub { display: grid; grid-template-columns: 1fr; gap: 3px; }
