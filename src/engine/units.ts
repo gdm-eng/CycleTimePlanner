@@ -147,17 +147,21 @@ export interface CrossLink {
 }
 
 /**
- * ユニットをまたぐ指令（つながり）を求める。
+ * ユニットをまたぐ指令（つながり）を求める。ユニットと手作業のあいだのつながりも含める。
  * 表示されない途中のノード（マーカー・ループ・時間0のもの）は飛ばして、表示される相手までたどる。
  * @param shown タイムチャートに棒として表示されるキー
  */
+const MANUAL_KEY = '__manual__';
+
 export function crossUnitLinks(project: Project, calc: CalcResult, shown: Set<string>): CrossLink[] {
   const items = new Map(calc.items.map((i) => [i.key, i]));
   const nodes = new Map(project.nodes.map((n) => [n.id, n]));
+  // 手作業はユニットではないが、ユニットとのやりとりは矢印で見せたいので、1つのまとまりとして扱う
   const unitOfKey = (k: string) => {
     const it = items.get(k);
     const n = it && nodes.get(it.origId);
-    return n ? nodeUnitId(n, project) ?? null : null;
+    if (!n) return null;
+    return n.kind === 'manual' ? MANUAL_KEY : nodeUnitId(n, project) ?? null;
   };
   const out = new Map<string, { to: string; signal: boolean }[]>();
   for (const l of calc.links) {

@@ -216,4 +216,11 @@ describe('手作業', () => {
     expect(m.busy).toBeCloseTo(3);
     expect(m.rate).toBeCloseTo(0.75);
   });
+
+  it('ユニットと手作業のつながりも、ユニットをまたぐ指令として矢印にする', () => {
+    const pr = p();
+    const c = calculate(pr);
+    const links = crossUnitLinks(pr, c, new Set(['M', 'A'])).map((l) => `${l.from}>${l.to}${l.critical ? '*' : ''}`);
+    expect(links).toEqual(['M>A*']);
+  });
 });
