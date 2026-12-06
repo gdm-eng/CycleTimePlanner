@@ -12,14 +12,11 @@ interface Clip {
 /** 同じものを続けて貼るたびに、さらにずらす */
 let pasteCount = 0;
 
-/** 1つしか置けないノード（START・END・マーカー）はコピーしない */
-const copyable = (n: FlowNode) => n.kind !== 'start' && n.kind !== 'end' && n.kind !== 'marker';
-
 /** 選んでいるノードと、その間の矢印をコピーする。コピーした数を返す */
 export function copySelection(): number {
   const { project, selectedIds } = useStore.getState();
   const ids = new Set(selectedIds);
-  const nodes = project.nodes.filter((n) => ids.has(n.id) && copyable(n));
+  const nodes = project.nodes.filter((n) => ids.has(n.id));
   const keep = new Set(nodes.map((n) => n.id));
   const edges = project.edges.filter((e) => keep.has(e.source) && keep.has(e.target));
   if (!nodes.length) return 0;
