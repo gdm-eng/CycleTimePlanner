@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { nodeUnitId } from '../engine/units';
 import type { FlowNode } from '../model/types';
 import { useStore } from '../store/projectStore';
+import { usePrefs } from '../store/uiPrefs';
 
 /** フロー図の左上：ノードの検索とジャンプ、ユニットの強調 */
 export function FlowFinder({
@@ -22,6 +23,8 @@ export function FlowFinder({
   const project = useStore((s) => s.project);
   const { select, setSelection } = useStore.getState();
   const [cur, setCur] = useState(0);
+  const showCritical = usePrefs((s) => s.showCritical);
+  const setPref = usePrefs((s) => s.setPref);
 
   const unitNodes = useMemo(
     () => (focusUnit === null ? [] : project.nodes.filter((n) => (nodeUnitId(n, project) ?? '') === focusUnit)),
@@ -84,6 +87,10 @@ export function FlowFinder({
           {unitNodes.length}個を選択
         </button>
       )}
+      <span className="sep" />
+      <label className="small" title="フロー図の矢印・ノードの枠をクリティカルパスで赤くする（タイムチャートは常に表示）">
+        <input type="checkbox" checked={showCritical} onChange={(e) => setPref({ showCritical: e.target.checked })} /> クリティカルパス
+      </label>
     </Panel>
   );
 }

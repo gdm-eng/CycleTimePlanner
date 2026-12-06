@@ -69,6 +69,7 @@ export function FlowCanvas() {
   // 検索とユニットの強調（表示だけ。保存しない）
   const [query, setQuery] = useState('');
   const [focusUnit, setFocusUnit] = useState<string | null>(null);
+  const showCritical = usePrefs((s) => s.showCritical);
   const hits = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
@@ -103,7 +104,7 @@ export function FlowCanvas() {
           axisMode: n.kind === 'action' && effectiveTiming(n, a) !== n.timing,
           calcMode: n.kind === 'action' && effectiveTiming(n, a).mode === 'calc',
           dwellText: d.dwell > 0 ? fmtTime(d.dwell, project.settings.displayUnit) : undefined,
-          critical: calc.criticalNodeIds.has(n.id),
+          critical: showCritical && calc.criticalNodeIds.has(n.id),
           dim: focusUnit !== null && (nodeUnitId(n, project) ?? '') !== focusUnit,
           hit: hitSet.has(n.id),
           actuatorName: a?.name,
@@ -113,7 +114,7 @@ export function FlowCanvas() {
         },
       };
     });
-  }, [project, calc, selectedIds, errorNodes, hits, focusUnit]);
+  }, [project, calc, selectedIds, errorNodes, hits, focusUnit, showCritical]);
 
   const derivedEdges = useMemo<Edge[]>(() => {
     const inFocus = (id: string) => {
@@ -121,7 +122,7 @@ export function FlowCanvas() {
       return !!n && (nodeUnitId(n, project) ?? '') === focusUnit;
     };
     return project.edges.map((e) => {
-        const crit = calc.criticalEdgeIds.has(e.id);
+        const crit = showCritical && calc.criticalEdgeIds.has(e.id);
         const src = project.nodes.find((n) => n.id === e.source);
         const isBranch = src?.kind === 'decision' && e.sourceHandle;
         const unselectedBranch = isBranch && e.sourceHandle !== (src.selectedBranch ?? src.branches?.[0]);
@@ -147,7 +148,7 @@ export function FlowCanvas() {
           labelBgPadding: [3, 1] as [number, number],
         };
       });
-  }, [project, calc, focusUnit],
+  }, [project, calc, focusUnit, showCritical],
   );
 
   // ドラッグ中は手元の状態だけ動かし、離したときにストアへ書く

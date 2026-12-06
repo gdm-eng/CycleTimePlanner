@@ -10,10 +10,12 @@ interface Prefs {
   unitView: 'cards' | 'table';
   /** 下パネルをたたんでいる */
   bottomCollapsed: boolean;
+  /** フロー図でクリティカルパスを赤で表示する */
+  showCritical: boolean;
 }
 
 function load(): Prefs {
-  const def: Prefs = { invertWheelZoom: true, unitView: 'cards', bottomCollapsed: false };
+  const def: Prefs = { invertWheelZoom: true, unitView: 'cards', bottomCollapsed: false, showCritical: true };
   try {
     return { ...def, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
   } catch {
