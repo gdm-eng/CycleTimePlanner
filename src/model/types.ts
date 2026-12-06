@@ -171,6 +171,8 @@ export const defaultSettings = (): ProjectSettings => ({
   displayUnit: 's',
 });
 
+// START/END（110×30）の中心がスナップの格子（90×35、FlowCanvas の GRID_X/GRID_Y）に乗る位置。
+// 中心は (270, 0) と (270, 315)。
 export const emptyProject = (): Project => ({
   version: 1,
   name: '新規プロジェクト',
@@ -180,14 +182,14 @@ export const emptyProject = (): Project => ({
     {
       id: 'start',
       kind: 'start',
-      position: { x: 200, y: 0 },
+      position: { x: 215, y: -15 },
       label: 'START',
       timing: defaultTiming('start'),
     },
     {
       id: 'end',
       kind: 'end',
-      position: { x: 200, y: 300 },
+      position: { x: 215, y: 300 },
       label: 'END',
       timing: defaultTiming('end'),
     },
