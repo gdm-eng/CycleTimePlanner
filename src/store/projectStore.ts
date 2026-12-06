@@ -7,6 +7,7 @@ import { normalizeProject } from '../model/normalize';
 export const uid = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 
+// アプリ名を変えても、今まで保存したデータを読めるようにキーは変えない
 const STORAGE_KEY = 'timechart-tool:autosave';
 
 interface State {

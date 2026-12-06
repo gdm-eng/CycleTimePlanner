@@ -34,7 +34,7 @@ export function Toolbar() {
 
   return (
     <header className="toolbar">
-      <div className="brand">⏱ フロー → タイムチャート</div>
+      <div className="brand">⏱ CycleTimePlanner</div>
       <div className="group">
         <button onClick={() => confirm('今の内容を破棄して新規作成しますか？（保存していない変更は失われます）') && load(emptyProject())}>新規</button>
         <button onClick={() => fileRef.current?.click()}>開く</button>
