@@ -1,6 +1,7 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { memo } from 'react';
 import type { FlowNode, MarkerType } from '../../model/types';
+import { HandIcon } from '../HandIcon';
 
 const MARKER_ICON: Record<MarkerType, string> = { in: '⬆', out: '⬇', ctStart: '▶', ctEnd: '■' };
 
@@ -62,6 +63,16 @@ export const TimerNode = memo(({ data, selected }: NodeProps<RFNode>) => (
   <div className={cls(data, selected, 'fn fn-timer')}>
     <In />
     <div className="fn-sub">⏱ タイマー待ち</div>
+    <div className="fn-label">{data.node.label}</div>
+    <div className="fn-time">{data.timeText}</div>
+    <Out />
+  </div>
+));
+
+export const ManualNode = memo(({ data, selected }: NodeProps<RFNode>) => (
+  <div className={cls(data, selected, 'fn fn-manual')}>
+    <In />
+    <div className="fn-sub fn-manual-sub"><HandIcon /> 手作業</div>
     <div className="fn-label">{data.node.label}</div>
     <div className="fn-time">{data.timeText}</div>
     <Out />
@@ -140,6 +151,7 @@ export const nodeTypes = {
   decision: DecisionNode,
   wait: WaitNode,
   timer: TimerNode,
+  manual: ManualNode,
   loopStart: LoopNode,
   loopEnd: LoopNode,
   marker: MarkerNode,

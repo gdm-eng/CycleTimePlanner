@@ -130,11 +130,12 @@ function NodeProps({ node }: { node: FlowNode }) {
           )}
           {!axis && (t.mode === 'fixed' || node.kind !== 'action') && (
             <label className="row">
-              <span>{node.kind === 'decision' ? '判定時間' : node.kind === 'wait' ? '確認時間' : node.kind === 'timer' ? '待ち時間' : '動作時間'}</span>
+              <span>{node.kind === 'decision' ? '判定時間' : node.kind === 'wait' ? '確認時間' : node.kind === 'timer' ? '待ち時間' : node.kind === 'manual' ? '作業時間' : '動作時間'}</span>
               <TimeField value={t.fixed} onChange={(v) => updateTiming(node.id, { fixed: v })} />
             </label>
           )}
           {!axis && t.mode === 'calc' && node.kind === 'action' && <MotionFields p={t.calc} set={setCalc} unit={unit} />}
+          {node.kind === 'manual' && <p className="hint">作業者の手作業の時間です。ユニットには属さず、タイムチャートでは「手作業」にまとめます。CT・LT・クリティカルパスには含めます。</p>}
           {node.kind === 'timer' && <p className="hint">硬化待ち・温度安定など、決まった時間だけ待ちます。ユニットの「意図的な待ち」に数えます。</p>}
         </fieldset>
       )}
@@ -154,7 +155,7 @@ function NodeProps({ node }: { node: FlowNode }) {
         </fieldset>
       )}
 
-      {timed && node.kind !== 'timer' && !axis && (
+      {timed && node.kind !== 'timer' && node.kind !== 'manual' && !axis && (
         <fieldset>
           <legend>エレキ時間</legend>
           <div className="seg">
@@ -180,7 +181,7 @@ function NodeProps({ node }: { node: FlowNode }) {
 
       {timed && (
         <div className="summary">
-          {node.kind !== 'timer' && (
+          {node.kind !== 'timer' && node.kind !== 'manual' && (
             <>
               <div>動作前エレキ <b>{fmtTime(d.pre, unit)}</b></div>
               <div>本体 <b>{fmtTime(d.body, unit)}</b></div>

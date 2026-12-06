@@ -46,6 +46,11 @@ export function nodeDuration(node: FlowNode, settings: ProjectSettings, actuator
     const dwell = nz(node.timing.fixed);
     return { pre: 0, body: 0, post: 0, dwell, total: dwell };
   }
+  // 手作業：人の作業時間だけ。エレキ時間はない
+  if (node.kind === 'manual') {
+    const body = nz(node.timing.fixed);
+    return { pre: 0, body, post: 0, dwell: 0, total: body };
+  }
 
   const t = effectiveTiming(node, actuator);
   let body = 0;

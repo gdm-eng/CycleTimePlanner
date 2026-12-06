@@ -82,6 +82,7 @@ h3 { margin: 12px 0 6px; font-size: 13px; display: flex; align-items: center; ga
 .palette-item:hover { border-color: var(--accent); background: #eff6ff; }
 .pi-decision { border-color: #5eead4; }
 .pi-wait { border-color: #c4b5fd; }
+.pi-manual { border-color: #d6c4b6; }
 .pi-loopStart, .pi-loopEnd { border-color: #fcd34d; }
 .pi-marker { border-color: #86efac; }
 .pi-start, .pi-end { border-radius: 16px; }
@@ -112,6 +113,10 @@ h3 { margin: 12px 0 6px; font-size: 13px; display: flex; align-items: center; ga
 .fn-branches .branch.is-sel { color: #0f172a; font-weight: 700; }
 .fn-wait { background: #f5f3ff; border-color: var(--sig); }
 .fn-timer { background: #fffbeb; border-color: #d97706; border-style: dashed; }
+.fn-manual { background: #faf7f4; border-color: #a0826d; }
+.fn-manual-sub { color: #6b4f3a; }
+.hand-icon { vertical-align: -2px; }
+.pi-manual .hand-icon { color: #6b4f3a; }
 .fn-dwell { font-size: 10.5px; color: #b45309; background: #fef3c7; border-radius: 3px; margin-top: 3px; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dwell-text { color: #b45309; }
 .fn-loop { background: #fffbeb; border-color: #f59e0b; min-width: 140px; }

@@ -4,7 +4,7 @@ import { defaultSettings, defaultTiming, zeroElec } from '../model/types';
 import { normalizeElec, normalizeMotion, normalizeProject } from '../model/normalize';
 import { calculate } from './calculate';
 import { nodeDuration } from './duration';
-import { crossUnitLinks, nodeUnitId, subtractIntervals, unionLength, unitStats } from './units';
+import { crossUnitLinks, manualStats, nodeUnitId, subtractIntervals, unionLength, unitStats } from './units';
 
 function node(id: string, kind: NodeKind, sec = 0, extra: Partial<FlowNode> = {}): FlowNode {
   return { id, kind, label: id, position: { x: 0, y: 0 }, timing: { ...defaultTiming(kind), fixed: sec, elecMode: 'none' }, ...extra };
@@ -169,5 +169,51 @@ describe('ユニットをまたぐ指令', () => {
     const shown = new Set(['F', 'W', 'G', 'A']);
     const links = crossUnitLinks(p, c, shown).map((l) => `${l.from}>${l.to}${l.signal ? '(IL)' : ''}${l.critical ? '*' : ''}`).sort();
     expect(links).toEqual(['A>W(IL)*', 'F>A*']);
+  });
+});
+
+describe('手作業', () => {
+  // S → 手作業M(3s) → 動作A(1s) → E
+  const p = (): Project => ({
+    version: 1,
+    name: 'm',
+    units: [{ id: 'u', name: '供給' }],
+    actuators: [{ id: 'a', name: 'Z', kind: 'cylinder', unitId: 'u' }],
+    nodes: [
+      node('S', 'start'),
+      { ...node('M', 'manual', 3), timing: { ...defaultTiming('manual'), fixed: 3, elecMode: 'default' }, unitId: 'u' },
+      node('A', 'action', 1, { actuatorId: 'a' }),
+      node('E', 'end'),
+    ],
+    edges: [
+      { id: 'e1', source: 'S', target: 'M', kind: 'flow' },
+      { id: 'e2', source: 'M', target: 'A', kind: 'flow' },
+      { id: 'e3', source: 'A', target: 'E', kind: 'flow' },
+    ],
+    settings: { ...defaultSettings(), elecDefaults: { pre: 0.1, post: 0.1 } },
+  });
+
+  it('時間は作業時間だけで、エレキ時間を足さない', () => {
+    const d = nodeDuration(p().nodes[1], p().settings);
+    expect(d.total).toBeCloseTo(3);
+    expect(d.body).toBeCloseTo(3);
+  });
+
+  it('CTとクリティカルパスに含める', () => {
+    const c = calculate(p());
+    expect(c.ct).toBeCloseTo(3 + 1);
+    expect(c.items.find((i) => i.origId === 'M')!.critical).toBe(true);
+  });
+
+  it('ユニットには属さず、作業時間は別に数える', () => {
+    const pr = p();
+    const c = calculate(pr);
+    expect(nodeUnitId(pr.nodes[1], pr)).toBeUndefined();
+    const us = unitStats(pr, c);
+    expect(us).toHaveLength(1);
+    expect(us[0].busy).toBeCloseTo(1);
+    const m = manualStats(c)!;
+    expect(m.busy).toBeCloseTo(3);
+    expect(m.rate).toBeCloseTo(0.75);
   });
 });

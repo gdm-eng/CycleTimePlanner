@@ -2,7 +2,7 @@ import * as XLSX from 'xlsx';
 import type { CalcResult } from '../engine/calculate';
 import { durationIn, effectiveTiming } from '../engine/duration';
 import { motionTime } from '../engine/motion';
-import { nodeUnitId, unitStats } from '../engine/units';
+import { manualStats, nodeUnitId, unitStats } from '../engine/units';
 import type { Project } from '../model/types';
 import { KIND_LABEL, MARKER_LABEL, TIMED_KINDS } from '../model/types';
 import { downloadBlob, safeName } from './download';
@@ -95,7 +95,8 @@ export function exportExcel(p: Project, c: CalcResult) {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), 'サマリ');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(timetableRows(p, c)), '時刻表');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(settingRows(p)), '動作設定');
-  const us = unitStats(p, c);
+  const ms = manualStats(c);
+  const us = [...unitStats(p, c), ...(ms ? [ms] : [])];
   if (us.length) {
     const rows = us.map((u) => ({
       ユニット: u.name,

@@ -1,6 +1,6 @@
 import { Panel, useReactFlow } from '@xyflow/react';
 import { useMemo, useState } from 'react';
-import { nodeUnitId } from '../engine/units';
+import { unitFocusKey } from '../engine/units';
 import type { FlowNode } from '../model/types';
 import { useStore } from '../store/projectStore';
 import { usePrefs } from '../store/uiPrefs';
@@ -27,7 +27,7 @@ export function FlowFinder({
   const setPref = usePrefs((s) => s.setPref);
 
   const unitNodes = useMemo(
-    () => (focusUnit === null ? [] : project.nodes.filter((n) => (nodeUnitId(n, project) ?? '') === focusUnit)),
+    () => (focusUnit === null ? [] : project.nodes.filter((n) => unitFocusKey(n, project) === focusUnit)),
     [project, focusUnit],
   );
 
@@ -46,7 +46,7 @@ export function FlowFinder({
     const id = v === '*' ? null : v;
     setFocusUnit(id);
     if (id === null) return;
-    const ns = project.nodes.filter((n) => (nodeUnitId(n, project) ?? '') === id);
+    const ns = project.nodes.filter((n) => unitFocusKey(n, project) === id);
     if (ns.length) void rf.fitView({ nodes: ns.map((n) => ({ id: n.id })), padding: 0.15, maxZoom: 1, duration: 300 });
   };
 

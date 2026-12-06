@@ -19,7 +19,7 @@ import { fmtTime, useCalc } from '../store/useCalc';
 import { nodeTypes, type RFNode } from './nodes/FlowNodes';
 import { registerFlowExporter } from '../io/exportImage';
 import { usePrefs } from '../store/uiPrefs';
-import { nodeUnitId } from '../engine/units';
+import { unitFocusKey } from '../engine/units';
 import { FlowFinder } from './FlowFinder';
 import { proximityCandidate, type Box, type ConnectCandidate } from '../engine/connect';
 
@@ -105,7 +105,7 @@ export function FlowCanvas() {
           calcMode: n.kind === 'action' && effectiveTiming(n, a).mode === 'calc',
           dwellText: d.dwell > 0 ? fmtTime(d.dwell, project.settings.displayUnit) : undefined,
           critical: showCritical && calc.criticalNodeIds.has(n.id),
-          dim: focusUnit !== null && (nodeUnitId(n, project) ?? '') !== focusUnit,
+          dim: focusUnit !== null && unitFocusKey(n, project) !== focusUnit,
           hit: hitSet.has(n.id),
           actuatorName: a?.name,
           actuatorColor: a?.color,
@@ -119,7 +119,7 @@ export function FlowCanvas() {
   const derivedEdges = useMemo<Edge[]>(() => {
     const inFocus = (id: string) => {
       const n = project.nodes.find((x) => x.id === id);
-      return !!n && (nodeUnitId(n, project) ?? '') === focusUnit;
+      return !!n && unitFocusKey(n, project) === focusUnit;
     };
     return project.edges.map((e) => {
         const crit = showCritical && calc.criticalEdgeIds.has(e.id);

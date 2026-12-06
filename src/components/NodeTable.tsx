@@ -123,6 +123,8 @@ export function NodeTable() {
                 <td>
                   {n.kind === 'action' ? (
                     <span className="muted" title="アクチュエーターのユニット">{unitName(nodeUnitId(n, project)) ?? '—'}</span>
+                  ) : n.kind === 'manual' ? (
+                    <span className="muted" title="手作業はユニットに属さない">—</span>
                   ) : (
                     <select value={n.unitId ?? ''} onChange={(e) => updateNode(n.id, { unitId: e.target.value || undefined })}>
                       <option value="">—</option>
@@ -161,7 +163,7 @@ export function NodeTable() {
                   )}
                 </td>
                 <td>
-                  {n.kind === 'timer' ? <span className="muted">—</span> : axis ? <span className="muted small">軸 {fmtTime(d.pre + d.post, unit)}</span> : <>
+                  {n.kind === 'timer' || n.kind === 'manual' ? <span className="muted">—</span> : axis ? <span className="muted small">軸 {fmtTime(d.pre + d.post, unit)}</span> : <>
                   <select value={n.timing.elecMode} onChange={(e) => {
                     const m = e.target.value as ElecMode;
                     updateTiming(n.id, { elecMode: m, ...(m === 'custom' && n.timing.elecMode === 'default' ? { elec: { ...project.settings.elecDefaults } } : {}) });

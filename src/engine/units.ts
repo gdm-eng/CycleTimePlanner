@@ -3,8 +3,14 @@ import type { CalcResult } from './calculate';
 
 /** ノードの所属ユニット。動作ノードはアクチュエーターのユニット、それ以外はノード自身の設定 */
 export function nodeUnitId(node: FlowNode, project: Project): string | undefined {
+  if (node.kind === 'manual') return undefined;
   const id = node.kind === 'action' ? project.actuators.find((a) => a.id === node.actuatorId)?.unitId : node.unitId;
   return id && project.units.some((u) => u.id === id) ? id : undefined;
+}
+
+/** フロー図の「ユニット」の絞り込みで使うキー（未設定は ''、手作業はどのユニットにも当たらない null） */
+export function unitFocusKey(node: FlowNode, project: Project): string | null {
+  return node.kind === 'manual' ? null : nodeUnitId(node, project) ?? '';
 }
 
 export interface UnitStats {
@@ -68,10 +74,36 @@ export function subtractIntervals(a: [number, number][], b: [number, number][]):
 
 const BUSY_KINDS = new Set(['action', 'process', 'decision', 'timer']);
 
-/** ユニットごとの稼働・意図的な待ち・待ち時間。ユニット未設定の動作があれば最後に「未設定」としてまとめる */
+type Acc = { busy: [number, number][]; dwell: [number, number][]; count: number };
+
+/** 稼働・意図的な待ちの区間から、CT区間の中の集計を出す */
+function summarize(uid: string | null, name: string, g: Acc, calc: CalcResult): UnitStats {
+  const ct = calc.ct;
+  const all = [...g.busy, ...g.dwell];
+  const busyIntervals = mergeIntervals(g.busy, calc.ctFrom, calc.ctTo);
+  const dwellIntervals = subtractIntervals(mergeIntervals(g.dwell, calc.ctFrom, calc.ctTo), busyIntervals);
+  const len = (ivs: [number, number][]) => ivs.reduce((t, [a, b]) => t + (b - a), 0);
+  const busy = len(busyIntervals);
+  const dwell = len(dwellIntervals);
+  return {
+    unitId: uid,
+    name,
+    busy,
+    dwell,
+    idle: Math.max(0, ct - busy - dwell),
+    rate: ct > 0 ? busy / ct : 0,
+    first: all.length ? Math.min(...all.map((i) => i[0])) : undefined,
+    last: all.length ? Math.max(...all.map((i) => i[1])) : undefined,
+    count: g.count,
+    busyIntervals,
+    dwellIntervals,
+  };
+}
+
+/** ユニットごとの稼働・意図的な待ち・待ち時間。ユニット未設定の動作があれば最後に「未設定」としてまとめる。手作業は含めない */
 export function unitStats(project: Project, calc: CalcResult): UnitStats[] {
   const nodes = new Map(project.nodes.map((n) => [n.id, n]));
-  const groups = new Map<string | null, { busy: [number, number][]; dwell: [number, number][]; count: number }>();
+  const groups = new Map<string | null, Acc>();
   const group = (uid: string | null) => {
     if (!groups.has(uid)) groups.set(uid, { busy: [], dwell: [], count: 0 });
     return groups.get(uid)!;
@@ -87,36 +119,21 @@ export function unitStats(project: Project, calc: CalcResult): UnitStats[] {
     if (it.end - d > it.start) g.busy.push([it.start, it.end - d]);
     if (d > 0) g.dwell.push([it.end - d, it.end]);
   }
-  const ct = calc.ct;
-  const lo = calc.ctFrom;
-  const hi = calc.ctTo;
-  const out: UnitStats[] = [];
-  const push = (uid: string | null, name: string) => {
-    const g = groups.get(uid) ?? { busy: [], dwell: [], count: 0 };
-    const all = [...g.busy, ...g.dwell];
-    const busyIntervals = mergeIntervals(g.busy, lo, hi);
-    const dwellIntervals = subtractIntervals(mergeIntervals(g.dwell, lo, hi), busyIntervals);
-    const len = (ivs: [number, number][]) => ivs.reduce((t, [a, b]) => t + (b - a), 0);
-    const busy = len(busyIntervals);
-    const dwell = len(dwellIntervals);
-    out.push({
-      unitId: uid,
-      name,
-      busy,
-      dwell,
-      idle: Math.max(0, ct - busy - dwell),
-      rate: ct > 0 ? busy / ct : 0,
-      first: all.length ? Math.min(...all.map((i) => i[0])) : undefined,
-      last: all.length ? Math.max(...all.map((i) => i[1])) : undefined,
-      count: g.count,
-      busyIntervals,
-      dwellIntervals,
-    });
-  };
-  for (const u of project.units) push(u.id, u.name);
+  const out = project.units.map((u) => summarize(u.id, u.name, groups.get(u.id)!, calc));
   const none = groups.get(null);
-  if (none?.count) push(null, '（ユニット未設定）');
+  if (none?.count) out.push(summarize(null, '（ユニット未設定）', none, calc));
   return out;
+}
+
+/** 手作業ノードの作業時間（人が作業している時間）。手作業がなければ undefined */
+export function manualStats(calc: CalcResult): UnitStats | undefined {
+  const g: Acc = { busy: [], dwell: [], count: 0 };
+  for (const it of calc.items) {
+    if (it.kind !== 'manual' || it.end - it.start <= 0) continue;
+    g.count++;
+    g.busy.push([it.start, it.end]);
+  }
+  return g.count ? summarize(null, '手作業', g, calc) : undefined;
 }
 
 export interface CrossLink {

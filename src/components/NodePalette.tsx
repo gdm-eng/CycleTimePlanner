@@ -1,11 +1,14 @@
 import { useReactFlow } from '@xyflow/react';
+import type { ReactNode } from 'react';
 import type { NodeKind } from '../model/types';
+import { HandIcon } from './HandIcon';
 import { useStore } from '../store/projectStore';
 import { DND_TYPE, placeAtCenter } from './FlowCanvas';
 
-const ITEMS: { kind: NodeKind; variant?: string; label: string; hint: string }[] = [
+const ITEMS: { kind: NodeKind; variant?: string; label: ReactNode; hint: string }[] = [
   { kind: 'action', label: '▭ 動作', hint: 'アクチュエーターの1動作（シリンダー前進、サーボ移動など）' },
   { kind: 'process', label: '▭ 工程', hint: '工程をまとめて時間だけ入れる' },
+  { kind: 'manual', label: <><HandIcon size={14} /> 手作業</>, hint: '作業者の手作業（ワークのセット・取り出しなど）。ユニットには属さないが、CT・LTには含める' },
   { kind: 'decision', label: '◇ 条件分岐', hint: 'OK/NG などで経路が分かれる。計算に使う出口を選ぶ' },
   { kind: 'wait', label: '⏸ インターロック待ち', hint: '他の動作の完了を待つ。横の口に信号線をつなぐ' },
   { kind: 'timer', label: '⏱ タイマー待ち', hint: '決まった時間だけ待つ（硬化待ち・温度安定など）。動作の直後の安定待ちは、動作ノードの「動作後の待ち」でも入れられる' },

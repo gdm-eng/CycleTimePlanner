@@ -20,7 +20,7 @@ export function BulkPanel({ ids }: { ids: string[] }) {
   const own = nodes.filter((n) => TIMED_KINDS.includes(n.kind) && !isAxis(n));
   const ownFixed = own.filter((n) => n.kind !== 'action' || n.timing.mode === 'fixed');
   const ownCalc = own.filter((n) => n.kind === 'action' && n.timing.mode === 'calc');
-  const ownElec = own.filter((n) => n.kind !== 'timer');
+  const ownElec = own.filter((n) => n.kind !== 'timer' && n.kind !== 'manual');
   const unitNodes = nodes.filter((n) => UNIT_KINDS.includes(n.kind));
   const idsOf = (ns: FlowNode[]) => ns.map((n) => n.id);
 

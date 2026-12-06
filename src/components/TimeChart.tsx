@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ScheduledItem } from '../engine/schedule';
-import { crossUnitLinks, nodeUnitId, unitStats, type UnitStats } from '../engine/units';
+import { crossUnitLinks, manualStats, nodeUnitId, unitStats, type UnitStats } from '../engine/units';
 import { DEFAULT_ACTUATOR_COLOR, KIND_LABEL } from '../model/types';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
@@ -16,6 +16,10 @@ const UNIT_H = 32;
 const CRIT = '#dc2626';
 /** 意図的な待ち（動作後待ち・タイマー待ち）の色 */
 export const DWELL = '#d97706';
+/** 手作業の色（茶色） */
+const MANUAL = '#a0826d';
+/** タイムチャートで手作業の行をまとめるグループ（ユニットではない） */
+const MANUAL_GROUP = '__manual__';
 
 interface Row {
   id: string;
@@ -27,7 +31,7 @@ interface Row {
 }
 
 type Line =
-  | { kind: 'unit'; y: number; stats: UnitStats }
+  | { kind: 'unit'; y: number; stats: UnitStats; manual?: boolean }
   | { kind: 'row'; y: number; row: Row; idx: number };
 
 function niceStep(raw: number) {
@@ -72,7 +76,7 @@ export function TimeChart() {
     for (const i of calc.items) {
       const timed = i.end - i.start > 0;
       const unassigned = i.kind === 'action' && (!i.actuatorId || !project.actuators.some((a) => a.id === i.actuatorId));
-      if (unassigned || (timed && (i.kind === 'process' || i.kind === 'decision' || i.kind === 'wait' || i.kind === 'timer'))) {
+      if (unassigned || (timed && (i.kind === 'process' || i.kind === 'decision' || i.kind === 'wait' || i.kind === 'timer' || i.kind === 'manual'))) {
         if (!others.has(i.origId)) others.set(i.origId, []);
         others.get(i.origId)!.push(i);
       }
@@ -83,9 +87,9 @@ export function TimeChart() {
         id,
         label: its[0].label,
         sub: k === 'action' ? '未割当' : KIND_LABEL[k],
-        color: k === 'process' ? '#64748b' : k === 'decision' ? '#0f766e' : k === 'wait' ? '#7c3aed' : k === 'timer' ? DWELL : '#94a3b8',
+        color: k === 'process' ? '#64748b' : k === 'decision' ? '#0f766e' : k === 'wait' ? '#7c3aed' : k === 'timer' ? DWELL : k === 'manual' ? MANUAL : '#94a3b8',
         items: its,
-        unitId: nodes.has(id) ? nodeUnitId(nodes.get(id)!, project) ?? null : null,
+        unitId: k === 'manual' ? MANUAL_GROUP : nodes.has(id) ? nodeUnitId(nodes.get(id)!, project) ?? null : null,
       });
     }
     return out;
@@ -94,6 +98,7 @@ export function TimeChart() {
   // ユニットごとにまとめた行の並び（ユニットの見出し行＋そのユニットの行）
   const grouped = groupByUnit && project.units.length > 0;
   const stats = useMemo(() => unitStats(project, calc), [project, calc]);
+  const mStats = useMemo(() => manualStats(calc), [calc]);
   const lines: Line[] = [];
   let yy = HEADER_H + AXIS_H;
   const pushRow = (row: Row) => {
@@ -101,10 +106,16 @@ export function TimeChart() {
     yy += ROW_H;
   };
   if (grouped) {
-    const groups: (string | null)[] = [...project.units.map((u) => u.id), null];
+    const groups: (string | null)[] = [...project.units.map((u) => u.id), null, MANUAL_GROUP];
     for (const g of groups) {
       const rs = rows.filter((r) => r.unitId === g);
       if (rs.length === 0) continue;
+      if (g === MANUAL_GROUP && mStats) {
+        lines.push({ kind: 'unit', y: yy, stats: mStats, manual: true });
+        yy += UNIT_H;
+        rs.forEach(pushRow);
+        continue;
+      }
       const st = stats.find((x) => x.unitId === g) ?? { unitId: null, name: '（ユニット未設定）', busy: 0, dwell: 0, idle: calc.ct, rate: 0, count: 0, busyIntervals: [], dwellIntervals: [] };
       lines.push({ kind: 'unit', y: yy, stats: st });
       yy += UNIT_H;
@@ -207,17 +218,20 @@ export function TimeChart() {
             {lines.map((ln) => {
               if (ln.kind === 'unit') {
                 const st = ln.stats;
+                const m = ln.manual;
                 return (
-                  <g key={`u-${st.unitId ?? 'none'}`}>
-                    <rect x={0} y={ln.y} width={W} height={UNIT_H} fill="#eef2ff" />
-                    <line x1={0} x2={W} y1={ln.y} y2={ln.y} stroke="#c7d2fe" />
-                    <text x={LABEL_W + 6} y={ln.y + 12} fontSize={10} fill="#3730a3">
-                      {`稼働 ${fmtTime(st.busy, unit)}　${st.dwell > 0 ? `意図的な待ち ${fmtTime(st.dwell, unit)}　` : ''}待ち ${fmtTime(st.idle, unit)}　稼働率 ${(st.rate * 100).toFixed(0)}%`}
+                  <g key={`u-${m ? 'manual' : st.unitId ?? 'none'}`}>
+                    <rect x={0} y={ln.y} width={W} height={UNIT_H} fill={m ? '#faf7f4' : '#eef2ff'} />
+                    <line x1={0} x2={W} y1={ln.y} y2={ln.y} stroke={m ? '#e3d6cc' : '#c7d2fe'} />
+                    <text x={LABEL_W + 6} y={ln.y + 12} fontSize={10} fill={m ? '#6b4f3a' : '#3730a3'}>
+                      {m
+                        ? `作業 ${fmtTime(st.busy, unit)}　手待ち ${fmtTime(st.idle, unit)}　作業率 ${(st.rate * 100).toFixed(0)}%`
+                        : `稼働 ${fmtTime(st.busy, unit)}　${st.dwell > 0 ? `意図的な待ち ${fmtTime(st.dwell, unit)}　` : ''}待ち ${fmtTime(st.idle, unit)}　稼働率 ${(st.rate * 100).toFixed(0)}%`}
                     </text>
-                    <rect x={x(calc.ctFrom)} y={ln.y + 17} width={calc.ct * scale} height={8} fill="#e0e7ff" />
+                    <rect x={x(calc.ctFrom)} y={ln.y + 17} width={calc.ct * scale} height={8} fill={m ? '#efe7e0' : '#e0e7ff'} />
                     {st.busyIntervals.map(([a, b], k) => (
-                      <rect key={k} x={x(a)} y={ln.y + 17} width={Math.max(1, (b - a) * scale)} height={8} fill="#6366f1">
-                        <title>{`${st.name} 稼働 ${fmtTime(a, unit)} → ${fmtTime(b, unit)}`}</title>
+                      <rect key={k} x={x(a)} y={ln.y + 17} width={Math.max(1, (b - a) * scale)} height={8} fill={m ? MANUAL : '#6366f1'}>
+                        <title>{`${st.name} ${m ? '作業' : '稼働'} ${fmtTime(a, unit)} → ${fmtTime(b, unit)}`}</title>
                       </rect>
                     ))}
                     {st.dwellIntervals.map(([a, b], k) => (
@@ -338,13 +352,14 @@ export function TimeChart() {
               {lines.map((ln) => {
                 if (ln.kind === 'unit') {
                   const st = ln.stats;
+                  const m = ln.manual;
                   return (
-                    <g key={`ul-${st.unitId ?? 'none'}`}>
-                      <rect x={0} y={ln.y} width={LABEL_W} height={UNIT_H} fill="#eef2ff" />
-                      <text x={8} y={ln.y + 14} fontSize={12} fontWeight={700} fill="#312e81">
-                        {st.name.length > 13 ? st.name.slice(0, 12) + '…' : st.name}
+                    <g key={`ul-${m ? 'manual' : st.unitId ?? 'none'}`}>
+                      <rect x={0} y={ln.y} width={LABEL_W} height={UNIT_H} fill={m ? '#faf7f4' : '#eef2ff'} />
+                      <text x={8} y={ln.y + 14} fontSize={12} fontWeight={700} fill={m ? '#5c4331' : '#312e81'}>
+                        {m ? '手作業' : st.name.length > 13 ? st.name.slice(0, 12) + '…' : st.name}
                       </text>
-                      <text x={8} y={ln.y + 27} fontSize={10} fill="#4338ca">{`稼働率 ${(st.rate * 100).toFixed(0)}%`}</text>
+                      <text x={8} y={ln.y + 27} fontSize={10} fill={m ? '#6b4f3a' : '#4338ca'}>{`${m ? '作業率' : '稼働率'} ${(st.rate * 100).toFixed(0)}%`}</text>
                     </g>
                   );
                 }
