@@ -57,3 +57,5 @@
 ## ライセンス
 
 [MIT License](LICENSE)
+
+使っているライブラリのライセンス表示は [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) にあります（`npm run build` で作り直され、`dist/index.html` の先頭にも同じ内容が入ります）。
