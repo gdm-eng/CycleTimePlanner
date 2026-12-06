@@ -2,12 +2,12 @@
 
 自動機械の動作フローを描くと、タイムチャート・サイクルタイム（CT）・リードタイム（LT）・クリティカルパスを自動で出すWebアプリです。サーバー不要で、ブラウザーだけで動きます。
 
-**▶ すぐ使う：https://gdm-eng.github.io/Make-Timechart-From-Flowchart/**
+**▶ すぐ使う：https://gdm-eng.github.io/CycleTimePlanner/**
 
 ## 使い方
 
 - **ブラウザーで使う**：上の URL を開くだけ。インストール不要です
-- **配布版**：[index.html をダウンロード](https://github.com/gdm-eng/Make-Timechart-From-Flowchart/raw/main/dist/index.html)して、ダブルクリックで開く（1ファイルにまとまっているので、そのまま人に渡せます。インターネットにつながっていなくても動きます）
+- **配布版**：[index.html をダウンロード](https://github.com/gdm-eng/CycleTimePlanner/raw/main/dist/index.html)して、ダブルクリックで開く（1ファイルにまとまっているので、そのまま人に渡せます。インターネットにつながっていなくても動きます）
 - **開発**：`npm install` → `npm run dev`（http://localhost:5173）
 - **ビルド**：`npm run build` → `dist/index.html`
 - **テスト**：`npm test`
