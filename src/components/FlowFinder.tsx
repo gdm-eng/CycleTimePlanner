@@ -88,8 +88,8 @@ export function FlowFinder({
         </button>
       )}
       <span className="sep" />
-      <label className="small" title="フロー図の矢印・ノードの枠をクリティカルパスで赤くする（タイムチャートは常に表示）">
-        <input type="checkbox" checked={showCritical} onChange={(e) => setPref({ showCritical: e.target.checked })} /> クリティカルパス
+      <label className="small check" title="フロー図の矢印・ノードの枠をクリティカルパスで赤くする（タイムチャートは常に表示）">
+        <input type="checkbox" checked={showCritical} onChange={(e) => setPref({ showCritical: e.target.checked })} /> クリティカルパス表示
       </label>
     </Panel>
   );
