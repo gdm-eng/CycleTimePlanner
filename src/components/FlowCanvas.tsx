@@ -17,6 +17,7 @@ import type { NodeKind } from '../model/types';
 import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
 import { nodeTypes, type RFNode } from './nodes/FlowNodes';
+import { edgeTypes } from './edges/DownStepEdge';
 import { registerFlowExporter } from '../io/exportImage';
 import { usePrefs } from '../store/uiPrefs';
 import { unitFocusKey } from '../engine/units';
@@ -133,7 +134,7 @@ export function FlowCanvas() {
           target: e.target,
           sourceHandle: e.sourceHandle ?? undefined,
           targetHandle: e.kind === 'signal' ? e.targetHandle ?? 'sig' : undefined,
-          type: 'smoothstep',
+          type: 'down',
           label: e.kind === 'signal' ? 'IL' : isBranch ? e.sourceHandle : undefined,
           markerEnd: { type: MarkerType.ArrowClosed, color },
           style: {
@@ -267,7 +268,7 @@ export function FlowCanvas() {
           source: tempEdge.source,
           target: tempEdge.target,
           sourceHandle: tempEdge.sourceHandle ?? undefined,
-          type: 'smoothstep',
+          type: 'down',
           selectable: false,
           style: { stroke: '#2563eb', strokeWidth: 2, strokeDasharray: '6 4' },
           markerEnd: { type: MarkerType.ArrowClosed, color: '#2563eb' },
@@ -316,6 +317,7 @@ export function FlowCanvas() {
         nodes={nodes}
         edges={shownEdges}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
