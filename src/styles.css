@@ -60,6 +60,18 @@ h3 { margin: 12px 0 6px; font-size: 13px; display: flex; align-items: center; ga
 .toolbar .metric span { font-size: 10.5px; color: #94a3b8; }
 .toolbar .metric b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .toolbar .metric b.ct { color: #fca5a5; }
+.toolbar .metric.clickable { cursor: pointer; border-radius: 6px; padding: 2px 6px; margin: -2px -6px; }
+.toolbar .metric.clickable:hover { background: #1e293b; }
+.menu.paths { min-width: 320px; max-width: 560px; max-height: 60vh; overflow: auto; padding: 8px; color: var(--text); }
+.paths-head { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.paths-note { font-size: 11px; color: var(--muted); margin-top: 6px; }
+.menu.paths table { border-collapse: collapse; font-size: 12px; width: 100%; }
+.menu.paths th { font-weight: normal; font-size: 11px; color: var(--muted); text-align: left; padding: 2px 6px; border-bottom: 1px solid var(--line); }
+.menu.paths td { padding: 4px 6px; cursor: pointer; }
+.menu.paths td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.menu.paths td.max { color: var(--crit); font-weight: 600; }
+.menu.paths tr:hover td { background: #f1f5f9; }
+.menu.paths tr.cur td { background: #eff6ff; }
 .toolbar .issues.ok { color: #86efac; }
 .toolbar .issues.has-warn { color: #fcd34d; }
 .toolbar .issues.has-err { color: #fca5a5; border-color: #b91c1c; }

@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { branchScenarios, SCENARIO_LIMIT } from '../engine/branches';
 import { useStore as useZustand } from 'zustand';
 import { emptyProject } from '../model/types';
 import { clearHistory, redo, undo, useStore, normalizeProject } from '../store/projectStore';
@@ -10,14 +11,20 @@ import sample from '../../samples/pick-and-place.json';
 
 export function Toolbar() {
   const project = useStore((s) => s.project);
-  const { loadProject, select } = useStore.getState();
+  const { loadProject, select, editNodes } = useStore.getState();
   const calc = useCalc();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [menu, setMenu] = useState<'export' | 'issues' | null>(null);
+  const [menu, setMenu] = useState<'export' | 'issues' | 'paths' | null>(null);
   const canUndo = useZustand(useStore.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useZustand(useStore.temporal, (s) => s.futureStates.length > 0);
   const unit = project.settings.displayUnit;
   const errors = calc.issues.filter((i) => i.level === 'error').length;
+  // 出口が2つ以上つながった条件分岐があれば、CTから経路ごとのCTを開ける
+  const hasBranches = project.nodes.some(
+    (n) => n.kind === 'decision' && new Set(project.edges.filter((e) => e.source === n.id && e.kind === 'flow').map((e) => e.sourceHandle)).size > 1,
+  );
+  const paths = useMemo(() => (menu === 'paths' ? branchScenarios(project) : null), [menu, project]);
+  const maxCt = paths?.scenarios.length ? Math.max(...paths.scenarios.map((s) => s.ct)) : 0;
 
   const load = (p: typeof project) => {
     loadProject(p);
@@ -88,12 +95,47 @@ export function Toolbar() {
           </div>
         )}
       </div>
-      <div
-        className="metric"
-        title={calc.ctBasis === 'markers' ? `CT開始 ${fmtTime(calc.ctFrom, unit)} → CT終了 ${fmtTime(calc.ctTo, unit)}` : 'START〜END。CT開始・CT終了マーカーを置くと、その間をCTにします'}
-      >
-        <span>サイクルタイム</span>
-        <b className="ct">{fmtTime(calc.ct, unit)}</b>
+      <div className="rel">
+        <div
+          className={`metric ${hasBranches ? 'clickable' : ''}`}
+          onClick={() => hasBranches && setMenu(menu === 'paths' ? null : 'paths')}
+          title={
+            (calc.ctBasis === 'markers' ? `CT開始 ${fmtTime(calc.ctFrom, unit)} → CT終了 ${fmtTime(calc.ctTo, unit)}` : 'START〜END。CT開始・CT終了マーカーを置くと、その間をCTにします') +
+            (hasBranches ? '\nクリックで、条件分岐の経路ごとのCTを表示' : '')
+          }
+        >
+          <span>サイクルタイム{hasBranches ? ' ▾' : ''}</span>
+          <b className="ct">{fmtTime(calc.ct, unit)}</b>
+        </div>
+        {menu === 'paths' && paths && (
+          <div className="menu right paths">
+            <div className="paths-head">経路ごとのCT（クリックでその経路を表示）</div>
+            <table>
+              <thead>
+                <tr><th></th><th>経路</th><th>CT</th><th>LT</th></tr>
+              </thead>
+              <tbody>
+                {paths.scenarios.map((s, k) => (
+                  <tr
+                    key={k}
+                    className={s.current ? 'cur' : ''}
+                    onClick={() => {
+                      const pick = new Map(s.choices.map((c) => [c.nodeId, c.branch]));
+                      editNodes([...pick.keys()], (n) => void (n.selectedBranch = pick.get(n.id)));
+                      setMenu(null);
+                    }}
+                  >
+                    <td>{s.current ? '●' : ''}</td>
+                    <td>{s.choices.map((c) => `${c.label}=${c.branch}`).join('、')}</td>
+                    <td className={`num ${s.ct >= maxCt - 1e-9 && paths.scenarios.length > 1 ? 'max' : ''}`}>{fmtTime(s.ct, unit)}</td>
+                    <td className="num">{fmtTime(s.lt, unit)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {paths.truncated && <div className="paths-note">組み合わせが多いので、最初の {SCENARIO_LIMIT} 通りだけ計算しました。</div>}
+          </div>
+        )}
       </div>
       <div className="metric" title={calc.ltDetail ? `投入 ${fmtTime(calc.ltDetail.inTime, unit)} → 排出 ${fmtTime(calc.ltDetail.outTime, unit)}、滞在 ${calc.ltDetail.stayCycles} サイクル` : '投入・排出ノードを置くと計算されます'}>
         <span>リードタイム</span>
