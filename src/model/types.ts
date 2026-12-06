@@ -154,6 +154,23 @@ export const UNIT_KINDS: NodeKind[] = ['process', 'wait', 'decision', 'timer'];
 /** アクチュエーターの色の初期値（追加したときは全部この色。色分けしたいときだけ変える） */
 export const DEFAULT_ACTUATOR_COLOR = '#2563eb';
 
+/**
+ * アクチュエーターの色の選択肢（色相環の順）。
+ * タイムチャートで意味を持つ色（赤＝クリティカルパス、橙＝意図的な待ち、紫＝インターロック、青緑＝条件分岐、茶＝手作業）は避ける
+ */
+export const ACTUATOR_COLORS: [name: string, color: string][] = [
+  ['黄', '#ca8a04'],
+  ['黄緑', '#65a30d'],
+  ['緑', '#16a34a'],
+  ['空色', '#0ea5e9'],
+  ['青', '#2563eb'],
+  ['藍', '#1e40af'],
+  ['青紫', '#4f46e5'],
+  ['赤紫', '#c026d3'],
+  ['ピンク', '#db2777'],
+  ['灰色', '#64748b'],
+];
+
 /** 1G [mm/s²] */
 export const G_MM_S2 = 9806.65;
 

@@ -5,6 +5,7 @@ import { useStore } from '../store/projectStore';
 import { fmtTime, useCalc } from '../store/useCalc';
 import { usePrefs } from '../store/uiPrefs';
 import { ActuatorTable } from './ActuatorTable';
+import { ColorPicker } from './ColorPicker';
 import { TextField } from './fields';
 
 /** 下パネル「ユニット構成」：ユニットごとのカードに、所属するアクチュエーターと工程・待ち・分岐ノードを並べる */
@@ -100,7 +101,7 @@ function UnitCards({ switcher }: { switcher: React.ReactNode }) {
               {acts.length === 0 && <div className="muted small">（なし）</div>}
               {acts.map((a) => (
                 <div key={a.id} className="act-member">
-                  <input type="color" value={a.color ?? DEFAULT_ACTUATOR_COLOR} title="色" onChange={(e) => updateActuator(a.id, { color: e.target.value })} />
+                  <ColorPicker value={a.color ?? DEFAULT_ACTUATOR_COLOR} onChange={(c) => updateActuator(a.id, { color: c })} />
                   <TextField value={a.name} onChange={(v) => updateActuator(a.id, { name: v })} />
                   <button
                     className="mini danger"

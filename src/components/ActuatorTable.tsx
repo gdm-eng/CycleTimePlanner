@@ -4,6 +4,7 @@ import type { Actuator, ActuatorKind, ElecMode, FlowNode, Timing } from '../mode
 import { ACTUATOR_KIND_LABEL, DEFAULT_ACTUATOR_COLOR, defaultTiming } from '../model/types';
 import { useStore } from '../store/projectStore';
 import { fmtTime } from '../store/useCalc';
+import { ColorPicker } from './ColorPicker';
 import { ELEC_STEP_S, NumField, TextField, TimeField } from './fields';
 
 type SortKey = 'unit' | 'name' | 'kind' | 'total' | 'uses';
@@ -107,7 +108,7 @@ export function ActuatorTable() {
               const c = t.calc;
               return (
                 <tr key={a.id}>
-                  <td><input type="color" value={a.color ?? DEFAULT_ACTUATOR_COLOR} onChange={(e) => updateActuator(a.id, { color: e.target.value })} /></td>
+                  <td><ColorPicker value={a.color ?? DEFAULT_ACTUATOR_COLOR} onChange={(c) => updateActuator(a.id, { color: c })} /></td>
                   <td><TextField value={a.name} onChange={(v) => updateActuator(a.id, { name: v })} /></td>
                   <td>
                     <select value={a.kind} onChange={(e) => updateActuator(a.id, { kind: e.target.value as ActuatorKind })}>

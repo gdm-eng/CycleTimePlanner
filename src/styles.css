@@ -87,7 +87,6 @@ h3 { margin: 12px 0 6px; font-size: 13px; display: flex; align-items: center; ga
 .pi-marker { border-color: #86efac; }
 .pi-start, .pi-end { border-radius: 16px; }
 .act-row { display: grid; grid-template-columns: 22px 1fr 22px; gap: 3px; align-items: center; margin: 4px 0 8px; }
-.act-row input[type='color'] { width: 22px; height: 22px; padding: 0; border: none; background: none; }
 .act-row input[type='text'] { width: 100%; }
 .act-row select { font-size: 11px; padding: 2px; }
 .legend div { display: flex; align-items: center; gap: 6px; font-size: 11.5px; margin: 3px 0; color: var(--muted); }
@@ -195,7 +194,6 @@ select.unset { color: #b45309; }
 .unit-card-sec { font-size: 11px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); margin: 8px 0 3px; padding-bottom: 2px; }
 .member { display: grid; grid-template-columns: 10px 1fr 96px; gap: 5px; align-items: center; margin: 3px 0; }
 .act-member { display: grid; grid-template-columns: 22px 1fr 22px; gap: 3px; align-items: center; margin: 4px 0 8px; }
-.act-member input[type='color'] { width: 22px; height: 22px; padding: 0; border: none; background: none; }
 .act-member input[type='text'] { width: 100%; }
 .act-member-sub { grid-column: 2 / 4; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
 .act-member-sub select { font-size: 11.5px; width: 100%; }
@@ -225,7 +223,6 @@ select.unset { color: #b45309; }
 .actuator-table .table-wrap { flex: 1; overflow: auto; }
 .node-table th.sortable { cursor: pointer; user-select: none; }
 .node-table th.sortable:hover { background: #eef2f7; }
-.node-table input[type='color'] { width: 26px; height: 20px; padding: 0; border: none; background: none; }
 .props .row-buttons { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0; }
 .fn.is-dim { opacity: 0.18; }
 .fn.is-hit { outline: 3px solid #facc15; outline-offset: 2px; }
@@ -250,3 +247,17 @@ select.unset { color: #b45309; }
 .react-flow__edge.selected .react-flow__edge-path {
   filter: drop-shadow(1px 0 0 rgba(125, 211, 252, 0.6)) drop-shadow(-1px 0 0 rgba(125, 211, 252, 0.6)) drop-shadow(0 1px 0 rgba(125, 211, 252, 0.6)) drop-shadow(0 -1px 0 rgba(125, 211, 252, 0.6));
 }
+
+/* アクチュエーターの色の選択 */
+button.color-swatch { width: 20px; height: 20px; padding: 0; border-radius: 4px; border: 1px solid #94a3b8; flex: none; vertical-align: middle; }
+button.color-swatch:hover:not(:disabled) { border-color: #0f172a; }
+.color-pop {
+  position: fixed; z-index: 1000; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+}
+.color-grid { display: grid; grid-template-columns: repeat(5, 22px); gap: 6px; }
+.color-grid button.color-swatch { width: 22px; height: 22px; border-color: transparent; }
+.color-grid button.color-swatch.is-cur { box-shadow: 0 0 0 2px #fff inset, 0 0 0 2px #0f172a; }
+button.color-more { display: block; margin-top: 8px; padding: 0; border: none; background: none; color: var(--accent); font-size: 12px; }
+button.color-more:hover:not(:disabled) { background: none; text-decoration: underline; }
+.color-native { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
