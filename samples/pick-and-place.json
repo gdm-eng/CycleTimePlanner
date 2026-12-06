@@ -320,6 +320,21 @@
       "unitId": "u_insp"
     },
     {
+      "id": "outNG",
+      "kind": "marker",
+      "marker": "out",
+      "label": "排出（NG）",
+      "position": {
+        "x": 315,
+        "y": 1385
+      },
+      "timing": {
+        "mode": "fixed",
+        "fixed": 0,
+        "elecMode": "none"
+      }
+    },
+    {
       "id": "n9",
       "kind": "action",
       "label": "Z 下降（置き）",
@@ -615,6 +630,12 @@
     {
       "id": "e20",
       "source": "ng1",
+      "target": "outNG",
+      "kind": "flow"
+    },
+    {
+      "id": "e20b",
+      "source": "outNG",
       "target": "ctE",
       "kind": "flow"
     },
