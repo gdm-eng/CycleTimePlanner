@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-CycleTimePlanner：自動機械の動作フローを描くと、タイムチャート・サイクルタイム（CT）・リードタイム（LT）・クリティカルパスを出す Web アプリ。React + TypeScript + Vite で、サーバーは使わずブラウザーだけで動く。画面の文字・コメント・README・コミットメッセージは日本語。MIT ライセンスで、https://gdm-eng.github.io/CycleTimePlanner/ に公開している。
+CycleTimePlanner：自動機械の動作フローを描くと、タイムチャート・サイクルタイム（CT）・リードタイム（LT）・クリティカルパスを出す Web アプリ。React + TypeScript + Vite で、サーバーは使わずブラウザーだけで動く。画面の文字・コメント・README・コミットメッセージは日本語。AGPL-3.0-or-later（2026年12月10日より前の版は MIT）で、https://gdm-eng.github.io/CycleTimePlanner/ に公開している。
 
 ## コマンド
 

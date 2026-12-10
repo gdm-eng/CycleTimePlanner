@@ -62,6 +62,10 @@
 
 ## ライセンス
 
-[MIT License](LICENSE)
+Copyright (C) 2026 Shu Wakabayashi
+
+[GNU Affero General Public License v3.0](LICENSE) またはそれ以降の版（AGPL-3.0-or-later）で公開しています。改変したものを配ったり、ネットワーク越しに使ってもらったりするときは、そのソースコードも同じライセンスで公開してください。
+
+2026年12月10日より前に公開した版は MIT License です。
 
 使っているライブラリのライセンス表示は [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) にあります（`npm run build` で作り直され、`dist/index.html` の先頭にも同じ内容が入ります）。
